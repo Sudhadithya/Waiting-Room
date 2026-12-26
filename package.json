@@ -12,6 +12,18 @@
       {
         "command": "waitingRoom.hello",
         "title": "Waiting Room: Hello"
+      },
+      {
+        "command": "waitingRoom.spike.openInstagram",
+        "title": "Waiting Room Spike: Open Instagram"
+      },
+      {
+        "command": "waitingRoom.spike.openInstagramUrl",
+        "title": "Waiting Room Spike: Open Instagram URL"
+      },
+      {
+        "command": "waitingRoom.spike.probeBrowserCommands",
+        "title": "Waiting Room Spike: Probe Browser Commands"
       }
     ]
   },
