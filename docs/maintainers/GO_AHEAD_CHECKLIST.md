@@ -1,0 +1,38 @@
+# Go-Ahead Checklist
+
+Use this checklist at the project kickoff. The goal is to resolve foundational ambiguity without trying to design every future detail.
+
+## Product sign-off
+- [ ] Both owners approve PRD.
+- [ ] Both owners approve decisions register.
+- [ ] PoC/MVP scope and explicit non-goals are understood.
+- [ ] Initial five activities are confirmed.
+- [ ] Notification and session-control behaviour is confirmed.
+
+## Technical sign-off
+- [ ] VS Code extension scaffold runs.
+- [ ] Terminal lifecycle spike is demonstrated.
+- [ ] Task lifecycle spike is demonstrated.
+- [ ] Claude hook spike is demonstrated.
+- [ ] Copilot capability spike is documented.
+- [ ] Codex hook spike is demonstrated.
+- [ ] Instagram Simple Browser spike is demonstrated or limitation documented.
+- [ ] Cursor compatibility risks are documented.
+- [ ] Event contract is approved.
+- [ ] Activity contract is approved.
+- [ ] Webview message contract is approved.
+- [ ] Persistence approach is approved.
+
+## Team sign-off
+- [ ] Sudhadithya and Harshith agree on module ownership.
+- [ ] Shared contracts have named owners and reviewers.
+- [ ] GitHub issue workflow is established.
+- [ ] PR review expectations are agreed.
+- [ ] Both developers can run the project locally.
+
+## Ready to build
+Implementation can begin when:
+- No unresolved question blocks the first vertical slice.
+- All uncertain integrations are either validated or have an explicit fallback.
+- Both developers can work against the same contracts.
+- The first end-to-end acceptance scenario is written as a test plan.

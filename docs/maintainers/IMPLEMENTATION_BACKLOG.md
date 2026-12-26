@@ -1,0 +1,199 @@
+# Initial Engineering Backlog
+
+Issue owners:
+- **Sudhadithya:** core systems and integrations.
+- **Harshith:** UI and activity experience.
+- **Both:** shared integration and quality.
+
+Priority:
+- **P0:** blocks the first end-to-end proof.
+- **P1:** required for MVP.
+- **P2:** post-MVP or polish.
+
+## Epic 0 — Repository and project foundation
+
+### WR-001 — Create repository and development scripts
+**Owner:** Both · **Priority:** P0  
+**Scope:** TypeScript setup, lint, format, test, build, extension debug launch.  
+**Acceptance:** Fresh clone can install, test, compile, and launch Extension Development Host using documented commands.
+
+### WR-002 — Create architecture and contract docs
+**Owner:** Both · **Priority:** P0  
+**Scope:** Adopt PRD, architecture, event, activity, contribution, decision docs.  
+**Acceptance:** Both developers approve shared contracts before dependent implementation begins.
+
+## Epic 1 — Feasibility spikes
+
+### WR-010 — Terminal lifecycle spike
+**Owner:** Sudhadithya · **Priority:** P0  
+**Acceptance:** Demonstrate start/end events, command key, cwd, duration, and exit status where available. Record shell/OS limitations.
+
+### WR-011 — VS Code task lifecycle spike
+**Owner:** Sudhadithya · **Priority:** P0  
+**Acceptance:** Demonstrate process start/end; document tasks without process lifecycle events.
+
+### WR-012 — Claude Code hook spike
+**Owner:** Sudhadithya · **Priority:** P0  
+**Acceptance:** Verify relevant events in terminal and native IDE panel; capture safe fixtures; map needs-you vs completion.
+
+### WR-013 — Copilot hook spike
+**Owner:** Sudhadithya · **Priority:** P0  
+**Acceptance:** Verify actual event availability in target host version; document preview limitations and fallback.
+
+### WR-014 — Codex hook spike
+**Owner:** Sudhadithya · **Priority:** P0  
+**Acceptance:** Verify lifecycle events, hook configuration, and correlation; capture safe fixtures.
+
+### WR-015 — Instagram Simple Browser spike
+**Owner:** Harshith · **Priority:** P0  
+**Acceptance:** Open Instagram in an editor tab in VS Code; test login, Reel URL navigation, and Cursor behaviour. Document exact invocation and limitations.
+
+### WR-016 — Webview messaging and persistence spike
+**Owner:** Harshith · **Priority:** P0  
+**Acceptance:** Webview sends typed user intent; extension validates it; sample versioned state survives reload.
+
+## Epic 2 — Core engine
+
+### WR-020 — Implement normalized event types and validation
+**Owner:** Sudhadithya · **Priority:** P0  
+**Acceptance:** Type-safe schema, runtime validation, versioning, malformed event tests.
+
+### WR-021 — Implement run manager and state machine
+**Owner:** Sudhadithya · **Priority:** P0  
+**Acceptance:** Independent runs, legal transitions, terminal state immutability, duplicate/out-of-order tests.
+
+### WR-022 — Implement event deduplication and stale-run recovery
+**Owner:** Sudhadithya · **Priority:** P1  
+**Acceptance:** Repeated and missing events do not create incorrect states; stale runs recover as unknown.
+
+### WR-023 — Implement ignore rules and activation threshold
+**Owner:** Sudhadithya · **Priority:** P0  
+**Acceptance:** Under-15-second commands do not prompt; known interactive/watcher patterns are excluded from recommendations.
+
+### WR-024 — Implement median duration estimator
+**Owner:** Sudhadithya · **Priority:** P0  
+**Acceptance:** Fallback under 3 samples; median latest 10 otherwise; invalid observations excluded; deterministic tests.
+
+### WR-025 — Implement recommendation policy
+**Owner:** Sudhadithya · **Priority:** P0  
+**Acceptance:** Returns eligible recommendations based on remaining estimate, enabled activities, and duration bands; never starts an activity.
+
+### WR-026 — Implement return-context model
+**Owner:** Sudhadithya · **Priority:** P1  
+**Acceptance:** Stores safe source/run context and available result action; does not invent unavailable result links.
+
+## Epic 3 — IDE shell and UI
+
+### WR-030 — Implement extension activation and command registration
+**Owner:** Sudhadithya · **Priority:** P0  
+**Acceptance:** Extension activates reliably; commands registered; failures surfaced safely.
+
+### WR-031 — Implement terminal adapter
+**Owner:** Sudhadithya · **Priority:** P0  
+**Acceptance:** Normalized events emitted from terminal lifecycle; integration tests cover missing exit status.
+
+### WR-032 — Implement task adapter
+**Owner:** Sudhadithya · **Priority:** P0  
+**Acceptance:** Normalized task events emitted where process lifecycle is available.
+
+### WR-033 — Implement session-level enable/disable
+**Owner:** Sudhadithya + Harshith · **Priority:** P0  
+**Acceptance:** Disabled session creates no new prompts/Waiting Room alerts; active executions remain untouched; state persists as specified.
+
+### WR-034 — Implement status bar state
+**Owner:** Harshith · **Priority:** P1  
+**Acceptance:** Passive state indicator; no focus stealing; reflects active/needs-you/completed state.
+
+### WR-035 — Implement Waiting Room sidebar
+**Owner:** Harshith · **Priority:** P0  
+**Acceptance:** Sidebar renders run summary, recommendation, activity entry, and return state from extension-provided view model.
+
+### WR-036 — Implement typed Webview message bridge
+**Owner:** Harshith · **Priority:** P0  
+**Acceptance:** Validated message types; reject unknown/malformed messages; no direct Webview persistence writes.
+
+### WR-037 — Implement notification intents and native IDE notifications
+**Owner:** Sudhadithya + Harshith · **Priority:** P1  
+**Acceptance:** Completion/failed/needs-you notifications; deduped; action routes correctly; no focus steal.
+
+## Epic 4 — Activity engine
+
+### WR-040 — Define activity lifecycle and persistence contracts
+**Owner:** Harshith · **Priority:** P0  
+**Acceptance:** Activity state independent from run state; schema versioning; both developers approve.
+
+### WR-041 — Implement activity manager
+**Owner:** Harshith · **Priority:** P0  
+**Acceptance:** Start/pause/resume/complete/skip; restore; task completion does not mutate activity state.
+
+### WR-042 — Implement Intent Note
+**Owner:** Harshith · **Priority:** P1  
+**Acceptance:** Create/edit/save note; associate with run; show on return card.
+
+### WR-043 — Implement Word Puzzle
+**Owner:** Harshith · **Priority:** P1  
+**Acceptance:** Local puzzle flow; guesses and state restored after reload.
+
+### WR-044 — Implement Developer Trivia
+**Owner:** Harshith · **Priority:** P1  
+**Acceptance:** One-question flow from bundled data; no endless feed.
+
+### WR-045 — Implement Micro-break
+**Owner:** Harshith · **Priority:** P1  
+**Acceptance:** Configurable short prompt/timer; can dismiss or finish; timer advisory.
+
+### WR-046 — Implement Instagram URL history
+**Owner:** Harshith · **Priority:** P1  
+**Acceptance:** Save/reopen last Reel URL and manually bookmarked URLs; local persistence; empty/error states.
+
+### WR-047 — Implement Instagram time-limit reminders
+**Owner:** Harshith · **Priority:** P1  
+**Acceptance:** User-configured timer; Return to Work / Continue Anyway; never closes tab or steals focus.
+
+## Epic 5 — Agent integrations
+
+### WR-050 — Implement hook event bridge
+**Owner:** Sudhadithya · **Priority:** P0  
+**Acceptance:** Safe local event delivery; schema validation; partial writes/malformed data handled; bounded storage.
+
+### WR-051 — Implement Claude adapter
+**Owner:** Sudhadithya · **Priority:** P1  
+**Acceptance:** Supported lifecycle and needs-you states mapped with tests; installer shows changes and undo works.
+
+### WR-052 — Implement Codex adapter
+**Owner:** Sudhadithya · **Priority:** P1  
+**Acceptance:** Supported lifecycle mapped with tests; installer/undo and version notes.
+
+### WR-053 — Implement Copilot adapter
+**Owner:** Sudhadithya · **Priority:** P1  
+**Acceptance:** Supported hooks mapped; capability detection and graceful unsupported mode; preview caveats documented.
+
+### WR-054 — Implement multi-agent/run correlation
+**Owner:** Sudhadithya · **Priority:** P1  
+**Acceptance:** Multiple concurrent agents and IDE windows do not cross-associate events in test scenarios.
+
+## Epic 6 — Quality, beta and release
+
+### WR-060 — Add end-to-end vertical-slice tests
+**Owner:** Both · **Priority:** P0  
+**Acceptance:** Start run → detect → recommend → start activity → complete run → notify → preserve activity → return.
+
+### WR-061 — Add VS Code compatibility matrix
+**Owner:** Both · **Priority:** P1  
+**Acceptance:** Document tested versions, OS, shells, tasks, agents, browser behaviour.
+
+### WR-062 — Add Cursor compatibility matrix
+**Owner:** Both · **Priority:** P1  
+**Acceptance:** Same scenarios run in target Cursor versions; unsupported cases documented.
+
+### WR-063 — Privacy and security review
+**Owner:** Both · **Priority:** P1  
+**Acceptance:** No prompts/output/secrets/full args persisted; hook config consent and undo verified.
+
+### WR-064 — Beta instrumentation and tester guide
+**Owner:** Both · **Priority:** P1  
+**Acceptance:** Opt-in local metrics or manual test diary; clear tester instructions and privacy explanation.
+
+### WR-065 — Marketplace packaging and docs
+**Owner:** Both · **Priority:** P1  
+**Acceptance:** Extension packaged; README, screenshots/GIF, licence, known limitations, install instructions complete.

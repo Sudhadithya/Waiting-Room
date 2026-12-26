@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+out/
+*.vsix
+*.tsbuildinfo
+
+# Testing
+coverage/
+.vscode-test/
+
+# Local environment
+.env*
+!.env.example
+
+# Logs and caches
+*.log
+.eslintcache
+.prettier-cache
+
+# Operating system
+.DS_Store
+Thumbs.db
+
+# Editors
+.idea/
+*.swp
