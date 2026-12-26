@@ -2,6 +2,7 @@
   "name": "waiting-room",
   "displayName": "Waiting Room",
   "version": "0.0.1",
+  "license": "MIT",
   "private": true,
   "engines": {
     "vscode": "^1.93.0"

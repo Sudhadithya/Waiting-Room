@@ -1,0 +1,142 @@
+{
+  "host": [
+    {
+      "copilotHooks": "unverified",
+      "hookCommands": [
+        "workbench.action.chat.disableHookWarnings",
+        "workbench.action.chat.generateHook",
+        "workbench.action.chat.configure.hooks"
+      ],
+      "host": "1.151.1",
+      "platform": "win32",
+      "useHooks": true,
+      "trusted": true
+    },
+    {
+      "source": "task",
+      "runId": 1,
+      "state": "running",
+      "processStarted": false
+    },
+    "processStart",
+    "processEnd",
+    {
+      "source": "task",
+      "runId": 1,
+      "state": "done",
+      "processStarted": true,
+      "exitCode": 0,
+      "durationMs": 914
+    },
+    "taskEnd",
+    {
+      "source": "task",
+      "runId": 2,
+      "state": "running",
+      "processStarted": false
+    },
+    "processStart",
+    "processEnd",
+    {
+      "source": "task",
+      "runId": 2,
+      "state": "done",
+      "processStarted": true,
+      "exitCode": 0,
+      "durationMs": 143
+    },
+    "taskEnd",
+    {
+      "source": "terminal",
+      "runId": 3,
+      "state": "running",
+      "key": "node",
+      "hasCwd": false
+    },
+    {
+      "source": "terminal",
+      "runId": 3,
+      "state": "done",
+      "key": "node",
+      "hasCwd": false,
+      "exitCode": 0,
+      "durationMs": 113
+    },
+    {
+      "source": "terminal",
+      "runId": 4,
+      "state": "running",
+      "key": "node",
+      "hasCwd": true
+    },
+    {
+      "source": "terminal",
+      "runId": 4,
+      "state": "failed",
+      "key": "node",
+      "hasCwd": true,
+      "exitCode": 1,
+      "durationMs": 91
+    }
+  ],
+  "signals": [
+    {
+      "surface": "codex-cli",
+      "source": "codex",
+      "event": "UserPromptSubmit",
+      "session": "session-1",
+      "turn": "turn-1",
+      "state": "running"
+    },
+    {
+      "surface": "codex-cli",
+      "source": "codex",
+      "event": "Stop",
+      "session": "session-1",
+      "turn": "turn-1",
+      "state": "unknown"
+    },
+    {
+      "surface": "claude-cli",
+      "source": "claude",
+      "event": "UserPromptSubmit",
+      "session": "session-2",
+      "state": "running"
+    },
+    {
+      "surface": "claude-cli",
+      "source": "claude",
+      "event": "Stop",
+      "session": "session-2",
+      "state": "unknown"
+    },
+    {
+      "surface": "claude-panel",
+      "source": "claude",
+      "event": "UserPromptSubmit",
+      "session": "session-3",
+      "state": "running"
+    },
+    {
+      "surface": "claude-panel",
+      "source": "claude",
+      "event": "StopFailure",
+      "session": "session-3",
+      "state": "failed"
+    },
+    {
+      "surface": "copilot-panel",
+      "source": "copilot",
+      "event": "userPromptSubmitted",
+      "session": "session-4",
+      "state": "running"
+    },
+    {
+      "surface": "copilot-panel",
+      "source": "copilot",
+      "event": "agentStop",
+      "session": "session-4",
+      "state": "unknown"
+    }
+  ]
+}
