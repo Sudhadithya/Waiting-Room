@@ -52,7 +52,14 @@ const portableCore = {
 };
 
 export default defineConfig(
-  { ignores: ["dist/**", "coverage/**", "out/**"] },
+  {
+    ignores: [
+      "dist/**",
+      "coverage/**",
+      "out/**",
+      ".github/modernize/.runtime/**",
+    ],
+  },
   js.configs.recommended,
   {
     files: ["**/*.ts"],

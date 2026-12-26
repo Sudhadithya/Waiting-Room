@@ -24,23 +24,23 @@ Priority:
 
 ## Epic 1 — Feasibility spikes
 
-- [ ] **WR-010 — Terminal lifecycle spike**<br>
+- [x] **WR-010 — Terminal lifecycle spike**<br>
   **Owner:** Sudhadithya · **Priority:** P0<br>
   **Acceptance:** Demonstrate start/end events, command key, cwd, duration, and exit status where available. Record shell/OS limitations.
 
-- [ ] **WR-011 — VS Code task lifecycle spike**<br>
+- [x] **WR-011 — VS Code task lifecycle spike**<br>
   **Owner:** Sudhadithya · **Priority:** P0<br>
   **Acceptance:** Demonstrate process start/end; document tasks without process lifecycle events.
 
-- [ ] **WR-012 — Claude Code hook spike**<br>
+- [x] **WR-012 — Claude Code hook spike**<br>
   **Owner:** Sudhadithya · **Priority:** P0<br>
   **Acceptance:** Verify relevant events in terminal and native IDE panel; capture safe fixtures; map needs-you vs completion.
 
-- [ ] **WR-013 — Copilot hook spike**<br>
+- [x] **WR-013 — Copilot hook spike**<br>
   **Owner:** Sudhadithya · **Priority:** P0<br>
   **Acceptance:** Verify actual event availability in target host version; document preview limitations and fallback.
 
-- [ ] **WR-014 — Codex hook spike**<br>
+- [x] **WR-014 — Codex hook spike**<br>
   **Owner:** Sudhadithya · **Priority:** P0<br>
   **Acceptance:** Verify lifecycle events, hook configuration, and correlation; capture safe fixtures.
 
@@ -54,31 +54,31 @@ Priority:
 
 ## Epic 2 — Core engine
 
-- [ ] **WR-020 — Implement normalized event types and validation**<br>
+- [x] **WR-020 — Implement normalized event types and validation**<br>
   **Owner:** Sudhadithya · **Priority:** P0<br>
   **Acceptance:** Type-safe schema, runtime validation, versioning, malformed event tests.
 
-- [ ] **WR-021 — Implement run manager and state machine**<br>
+- [x] **WR-021 — Implement run manager and state machine**<br>
   **Owner:** Sudhadithya · **Priority:** P0<br>
   **Acceptance:** Independent runs, legal transitions, terminal state immutability, duplicate/out-of-order tests.
 
-- [ ] **WR-022 — Implement event deduplication and stale-run recovery**<br>
+- [x] **WR-022 — Implement event deduplication and stale-run recovery**<br>
   **Owner:** Sudhadithya · **Priority:** P1<br>
   **Acceptance:** Repeated and missing events do not create incorrect states; stale runs recover as unknown.
 
-- [ ] **WR-023 — Implement ignore rules and activation threshold**<br>
+- [x] **WR-023 — Implement ignore rules and activation threshold**<br>
   **Owner:** Sudhadithya · **Priority:** P0<br>
   **Acceptance:** Under-15-second commands do not prompt; known interactive/watcher patterns are excluded from recommendations.
 
-- [ ] **WR-024 — Implement median duration estimator**<br>
+- [x] **WR-024 — Implement median duration estimator**<br>
   **Owner:** Sudhadithya · **Priority:** P0<br>
   **Acceptance:** Fallback under 3 samples; median latest 10 otherwise; invalid observations excluded; deterministic tests.
 
-- [ ] **WR-025 — Implement recommendation policy**<br>
+- [x] **WR-025 — Implement recommendation policy**<br>
   **Owner:** Sudhadithya · **Priority:** P0<br>
   **Acceptance:** Returns eligible recommendations based on remaining estimate, enabled activities, and duration bands; never starts an activity.
 
-- [ ] **WR-026 — Implement return-context model**<br>
+- [x] **WR-026 — Implement return-context model**<br>
   **Owner:** Sudhadithya · **Priority:** P1<br>
   **Acceptance:** Stores safe source/run context and available result action; does not invent unavailable result links.
 
