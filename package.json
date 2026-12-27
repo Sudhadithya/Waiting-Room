@@ -24,10 +24,6 @@
       {
         "command": "waitingRoom.spike.probeBrowserCommands",
         "title": "Waiting Room Spike: Probe Browser Commands"
-      },
-      {
-        "command": "waitingRoom.spike.webview",
-        "title": "Waiting Room Spike: Webview Persistence"
       }
     ]
   },
