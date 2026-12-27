@@ -10,20 +10,24 @@ const host = vi.hoisted(() => ({
 
 vi.mock("vscode", () => ({ commands: host, window: host }));
 
-it("registers the contributed command and greets only when invoked", () => {
+it("registers the contributed commands and greets only when Hello is invoked", () => {
   const disposable = { dispose: vi.fn() };
   host.registerCommand.mockReturnValue(disposable);
   const subscriptions: ExtensionContext["subscriptions"] = [];
   activate({ subscriptions } as ExtensionContext);
 
-  expect(subscriptions).toContain(disposable);
-  expect(host.registerCommand).toHaveBeenCalledWith(
-    manifest.contributes.commands[0].command,
-    expect.any(Function),
-  );
+  expect(subscriptions).toHaveLength(manifest.contributes.commands.length);
+  for (const command of manifest.contributes.commands) {
+    expect(host.registerCommand).toHaveBeenCalledWith(
+      command.command,
+      expect.any(Function),
+    );
+  }
   expect(host.showInformationMessage).not.toHaveBeenCalled();
-  const handler = host.registerCommand.mock.calls[0][1];
-  handler();
+  const helloHandler = host.registerCommand.mock.calls.find(
+    (call) => call[0] === "waitingRoom.hello",
+  )?.[1];
+  helloHandler();
   expect(host.showInformationMessage).toHaveBeenCalledWith(
     "Hello from Waiting Room!",
   );
