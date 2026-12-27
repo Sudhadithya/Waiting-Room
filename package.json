@@ -12,6 +12,10 @@
       {
         "command": "waitingRoom.hello",
         "title": "Waiting Room: Hello"
+      },
+      {
+        "command": "waitingRoom.spike.webview",
+        "title": "Waiting Room Spike: Webview Persistence"
       }
     ]
   },
