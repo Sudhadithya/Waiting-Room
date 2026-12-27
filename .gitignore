@@ -27,3 +27,6 @@ Thumbs.db
 # Editors
 .idea/
 *.swp
+
+.agents/skills
+.claude

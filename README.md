@@ -1,47 +1,107 @@
-# Waiting Room
+<h1 align="center">Waiting Room</h1>
 
-Waiting Room is a local-first VS Code extension for the time between starting a long-running command and getting its result. The goal is to let you choose a short activity, then return to the right task without losing your place.
+<p align="center">
+  <strong>Take a break while the build runs. Come back to the right terminal.</strong>
+</p>
 
-**Current status** — The extension registers one command, **Waiting Room: Hello**. Run detection, activities, and notifications are planned. Cursor and agent integrations still need compatibility testing.
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-15765e" alt="MIT License"></a>
+  <a href="#quick-start"><img src="https://img.shields.io/badge/VS_Code-1.93%2B-1769aa" alt="VS Code 1.93 or later"></a>
+  <a href="#quick-start"><img src="https://img.shields.io/badge/Node.js-24_LTS-41693e" alt="Node.js 24 LTS"></a>
+</p>
+
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#a-minute-in-the-waiting-room">Example</a> ·
+  <a href="docs/maintainers/IMPLEMENTATION_BACKLOG.md">Shared checklist</a> ·
+  <a href="docs/architecture/README.md">Architecture</a> ·
+  <a href="CONTRIBUTING.md">Contribute</a>
+</p>
+
+![Concept timeline showing a test run ending while a word puzzle continues](docs/waiting-room.svg)
+
+You start the test suite, switch tabs, and forget what you wanted to check. Waiting Room is a local-first VS Code extension we're building to bring you back to that exact question when the results arrive.
+
+> [!NOTE]
+> **Available today** — The development build registers one command, **Waiting Room: Hello**. The timeline above shows the planned experience. Run detection, activities, and notifications are still on the [roadmap](docs/maintainers/IMPLEMENTATION_BACKLOG.md).
 
 ## Quick start
 
-Use Node.js 24 LTS, npm, and VS Code 1.93 or later. From the repository root, run
+You'll need Node.js 24 LTS, npm, and VS Code 1.93 or later. From the repository root, run
 
 ```sh
 npm ci
 npm run build
 ```
 
-Open the repository in VS Code and press **F5**. In the Extension Development Host, open the Command Palette and run **Waiting Room: Hello**. You should see **Hello from Waiting Room!**
+1. Open the repository in VS Code and press **F5** to launch the Extension Development Host.
+2. In the new window, open the Command Palette with **Ctrl+Shift+P** or **⇧⌘P**.
+3. Run **Waiting Room: Hello**. You should see **Hello from Waiting Room!**
 
-## Planned architecture
+## A minute in the Waiting Room
+
+Here's how we want a test run to feel.
+
+| Time  | What's happening                                                                                                      |
+| ----- | --------------------------------------------------------------------------------------------------------------------- |
+| 00:00 | You start the tests. Waiting Room stays quiet.                                                                        |
+| 00:15 | The tests are still running. Based on previous runs, there might be 45 seconds left. You choose **Intent Note**.      |
+| 00:23 | You write “Did the retry test pass on the first attempt?” and start a **Word Puzzle**.                                |
+| 00:51 | The tests finish mid-guess. A notification offers a way back to the test terminal, with your note on the return card. |
+| 01:00 | You check the result. Your guesses are still there for the next wait.                                                 |
+
+**You decide when to switch.** No activity opens automatically. You can finish the puzzle, return immediately, or disable Waiting Room for the session without touching the running tests.
+
+<details>
+<summary><strong>How will the time estimate work?</strong></summary>
+
+With fewer than three valid runs, Waiting Room will use 60 seconds as a starting estimate. After that, it will take the median of up to ten recent durations for similar runs in the workspace and subtract elapsed time. Suggestions can appear after 15 seconds. The estimate is a hint, and the activity has no deadline.
+
+</details>
+
+<details>
+<summary><strong>What else can I do while I wait?</strong></summary>
+
+Alongside **Intent Note** and **Word Puzzle**, the [activity plan](docs/contracts/ACTIVITY_CONTRACT.md) includes **Developer Trivia** for a single question and **Micro-break** for a short stretch or eye rest.
+
+**Instagram** is opt-in and still needs editor browser testing. The plan is to reopen a saved Reel URL in an editor tab and offer a reminder when your chosen time is up.
+
+> THIS IS NOT PRODUCTIVE PROLLY.
+
+</details>
+
+## Under the hood
 
 ```mermaid
 flowchart LR
-    IDE[Terminal and tasks] --> A[Adapters]
-    Agents[Coding agents] --> A
-    A -->|Normalized events| Core[Run tracking and recommendations]
-    Core --> Host[Extension host]
-    Host --> UI[Activities and notifications]
-    Host <--> Store[Local storage]
+    A[Terminal, tasks, agents] -->|Adapters| B[Run tracking]
+    B --> C[Time estimate] --> D[Optional suggestion]
+    D -->|You choose| E[Activity]
+    E <--> F[(Local progress)]
+    B -->|Finished or needs input| G[Return card]
 ```
 
-The core runs independently of VS Code, Node.js, and the UI. A command can finish while an activity stays open. The [architecture guide](docs/architecture/README.md) explains how the [event](docs/contracts/EVENT_CONTRACT.md) and [activity](docs/contracts/ACTIVITY_CONTRACT.md) contracts keep those lifecycles separate.
+The planned [run lifecycle](docs/contracts/EVENT_CONTRACT.md) and [activity lifecycle](docs/contracts/ACTIVITY_CONTRACT.md) are independent. The extension will use local history for recommendations without requiring an account, backend, or LLM. Prompts, terminal output, environment variables, secrets, and full command arguments stay out of storage.
 
-## Development
+The [first five feasibility experiments](docs/maintainers/EPIC_1_SPIKES.md) captured terminal and task events in VS Code on Windows, plus hooks from Claude Code, GitHub Copilot, and Codex. These probes run separately from the extension. Cursor and broader [compatibility testing](docs/decisions/README.md#spike-required) are still ahead.
 
-| Command                | Purpose                                                                              |
-| ---------------------- | ------------------------------------------------------------------------------------ |
-| `npm run watch`        | Rebuild on changes with source maps. Reload the development host to pick up changes. |
-| `npm test`             | Run unit tests.                                                                      |
-| `npm run typecheck`    | Check the isolated core and the full project.                                        |
-| `npm run lint`         | Check code and enforce core import boundaries.                                       |
-| `npm run format`       | Format project files.                                                                |
-| `npm run format:check` | Check formatting without changing files.                                             |
+## Build with us
 
-## Contributing
+Pick an item in the [shared checklist](docs/maintainers/IMPLEMENTATION_BACKLOG.md), check its owner and dependencies, and follow the [two-person workflow](CONTRIBUTING.md). When an item meets the definition of done, change `- [ ]` to `- [x]` and commit the update so both contributors see it.
 
-Start with the [contribution guide](CONTRIBUTING.md) and [backlog](docs/maintainers/IMPLEMENTATION_BACKLOG.md). Check the [decision register](docs/decisions/README.md) before changing behavior.
+Keep `src/core` [portable](docs/decisions/D-022-portable-core.md). Use literal paths for dynamic imports so lint can check them alongside static imports and re-exports. Keep VS Code, Node built-ins, React, adapters, UI, and the extension entry point outside core.
 
-Maintainers can find the [product requirements](docs/maintainers/PRD.md) and [kickoff checklist](docs/maintainers/GO_AHEAD_CHECKLIST.md) together in [docs/maintainers](docs/maintainers/).
+| Command                | Purpose                                                                                   |
+| ---------------------- | ----------------------------------------------------------------------------------------- |
+| `npm run watch`        | Rebuild on edits with source maps. Reload the development host to pick up changes.        |
+| `npm test`             | Test core imports, command registration and disposal, and lifecycle probes with fixtures. |
+| `npm run typecheck`    | Check the isolated core and the full project.                                             |
+| `npm run lint`         | Check code and core imports.                                                              |
+| `npm run format`       | Format project files.                                                                     |
+| `npm run format:check` | Check formatting without changing files.                                                  |
+
+[Product requirements](docs/maintainers/PRD.md) · [Kickoff checklist](docs/maintainers/GO_AHEAD_CHECKLIST.md) · [Decision register](docs/decisions/README.md)
+
+## License
+
+Waiting Room is released under the [MIT License](LICENSE). Copyright © 2026 Sudhadithya and Harshith.
