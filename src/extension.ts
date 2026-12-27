@@ -5,8 +5,10 @@ import {
   launchInstagramInEditorTab,
   probeBrowserCommands,
 } from "./integrations/vscode/instagram-browser-launcher";
+import { SpikeWebviewPanel } from "./ui/webview/spike-panel";
 
 export function activate(context: vscode.ExtensionContext): void {
+  const spikePanel = new SpikeWebviewPanel(context);
   const spikeOutput = vscode.window.createOutputChannel(
     "Waiting Room Instagram Spike",
   );
@@ -31,6 +33,9 @@ export function activate(context: vscode.ExtensionContext): void {
         void probeBrowserCommandsSpike(spikeOutput);
       },
     ),
+    vscode.commands.registerCommand("waitingRoom.spike.webview", () => {
+      void spikePanel.show();
+    }),
   );
 }
 
