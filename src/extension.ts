@@ -1,4 +1,8 @@
 import * as vscode from "vscode";
+import { RunManager } from "./core";
+import { terminal } from "./integrations/vscode/terminal";
+import { tasks } from "./integrations/vscode/tasks";
+
 import {
   INSTAGRAM_HOME_URL,
   isAllowedInstagramUrl,
@@ -8,35 +12,82 @@ import {
 import { SpikeWebviewPanel } from "./ui/webview/spike-panel";
 
 export function activate(context: vscode.ExtensionContext): void {
-  const spikePanel = new SpikeWebviewPanel(context);
-  const spikeOutput = vscode.window.createOutputChannel(
-    "Waiting Room Instagram Spike",
-  );
+  const { subscriptions } = context;
+  startMonitoring(subscriptions);
 
-  context.subscriptions.push(
-    spikeOutput,
-    vscode.commands.registerCommand("waitingRoom.hello", () => {
-      void vscode.window.showInformationMessage("Hello from Waiting Room!");
-    }),
-    vscode.commands.registerCommand("waitingRoom.spike.openInstagram", () => {
-      void openInstagramSpike(spikeOutput, INSTAGRAM_HOME_URL);
-    }),
-    vscode.commands.registerCommand(
-      "waitingRoom.spike.openInstagramUrl",
-      () => {
-        void openInstagramUrlSpike(spikeOutput);
-      },
-    ),
-    vscode.commands.registerCommand(
-      "waitingRoom.spike.probeBrowserCommands",
-      () => {
-        void probeBrowserCommandsSpike(spikeOutput);
-      },
-    ),
-    vscode.commands.registerCommand("waitingRoom.spike.webview", () => {
-      void spikePanel.show();
-    }),
+  register(subscriptions, "Webview spike", (owned) => {
+    const spikePanel = new SpikeWebviewPanel(context);
+    owned.push(
+      vscode.commands.registerCommand("waitingRoom.spike.webview", () => {
+        void spikePanel.show();
+      }),
+    );
+  });
+
+  register(subscriptions, "Instagram spike", (owned) => {
+    const spikeOutput = vscode.window.createOutputChannel(
+      "Waiting Room Instagram Spike",
+    );
+    owned.push(spikeOutput);
+    owned.push(
+      vscode.commands.registerCommand("waitingRoom.spike.openInstagram", () => {
+        void openInstagramSpike(spikeOutput, INSTAGRAM_HOME_URL);
+      }),
+    );
+    owned.push(
+      vscode.commands.registerCommand(
+        "waitingRoom.spike.openInstagramUrl",
+        () => {
+          void openInstagramUrlSpike(spikeOutput);
+        },
+      ),
+    );
+    owned.push(
+      vscode.commands.registerCommand(
+        "waitingRoom.spike.probeBrowserCommands",
+        () => {
+          void probeBrowserCommandsSpike(spikeOutput);
+        },
+      ),
+    );
+  });
+}
+
+function register(
+  subscriptions: vscode.Disposable[],
+  name: string,
+  install: (owned: vscode.Disposable[]) => void,
+) {
+  const owned: vscode.Disposable[] = [];
+  try {
+    install(owned);
+    subscriptions.push(...owned);
+  } catch {
+    console.warn(`Waiting Room: ${name} unavailable.`);
+    for (const item of owned) item.dispose();
+  }
+}
+
+export function startMonitoring(subscriptions: vscode.Disposable[]) {
+  const runs = new RunManager();
+  register(subscriptions, "Hello command", (owned) => {
+    owned.push(
+      vscode.commands.registerCommand("waitingRoom.hello", async () => {
+        try {
+          await vscode.window.showInformationMessage(
+            "Hello from Waiting Room!",
+          );
+        } catch {
+          console.warn("Waiting Room: message unavailable.");
+        }
+      }),
+    );
+  });
+  register(subscriptions, "Terminal monitoring", (owned) =>
+    terminal(owned, runs),
   );
+  register(subscriptions, "Task monitoring", (owned) => tasks(owned, runs));
+  return { getRuns: () => runs.getRuns() };
 }
 
 async function openInstagramUrlSpike(
