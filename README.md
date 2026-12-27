@@ -23,7 +23,7 @@
 You start the test suite, switch tabs, and forget what you wanted to check. Waiting Room is a local-first VS Code extension we're building to bring you back to that exact question when the results arrive.
 
 > [!NOTE]
-> **Available today** — The development build registers one command, **Waiting Room: Hello**. The timeline above shows the planned experience. Run detection, activities, and notifications are still on the [roadmap](docs/maintainers/IMPLEMENTATION_BACKLOG.md).
+> **Available today** — The development build tracks supported terminal commands and tasks in memory after startup. **Waiting Room: Hello** checks that the extension is active. See the [IDE adapter checks and limitations](docs/maintainers/EPIC_3_IDE.md). Activities, session controls, and notifications are still on the [roadmap](docs/maintainers/IMPLEMENTATION_BACKLOG.md).
 
 ## Quick start
 

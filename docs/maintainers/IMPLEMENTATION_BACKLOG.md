@@ -84,6 +84,8 @@ Priority:
 
 ## Epic 3 — IDE shell and UI
 
+WR-030 through WR-032 are implemented and awaiting review. See [IDE adapter verification](EPIC_3_IDE.md).
+
 - [ ] **WR-030 — Implement extension activation and command registration**<br>
   **Owner:** Sudhadithya · **Priority:** P0<br>
   **Acceptance:** Extension activates reliably; commands registered; failures surfaced safely.
