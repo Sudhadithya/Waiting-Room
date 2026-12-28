@@ -1,8 +1,7 @@
 import { randomBytes } from "node:crypto";
 import * as vscode from "vscode";
 import {
-  SPIKE_STATE_KEY,
-  defaultSpikeState,
+  resetSpikeState,
   readSpikeState,
   writeSpikeState,
   type SpikeStateRestore,
@@ -39,7 +38,9 @@ export class SpikeWebviewPanel {
       this.panel = undefined;
     });
     panel.webview.onDidReceiveMessage((message: unknown) => {
-      void this.handleMessage(message);
+      void this.handleMessage(message).catch(() => {
+        console.warn("Waiting Room: webview message could not be processed.");
+      });
     });
     panel.webview.html = renderSpikeHtml(panel.webview);
     await this.postState(await readSpikeState(this.context.workspaceState));
@@ -68,8 +69,7 @@ export class SpikeWebviewPanel {
         return;
       }
       case "reset": {
-        const state = defaultSpikeState();
-        await this.context.workspaceState.update(SPIKE_STATE_KEY, state);
+        const state = await resetSpikeState(this.context.workspaceState);
         await this.postState({ state, source: "stored" });
         return;
       }

@@ -8,6 +8,8 @@
 
 Prove whether Waiting Room can open Instagram in an editor browser tab, without using `vscode.env.openExternal` as if it were an editor tab.
 
+The current launcher rejects URLs with embedded credentials. Diagnostics omit URLs and raw host errors. The historical examples below omit URL lines.
+
 ## Spike commands
 
 - `Waiting Room Spike: Probe Browser Commands`
@@ -50,7 +52,6 @@ workbench.action.browser.open: yes
 `Waiting Room Spike: Open Instagram` succeeded with:
 
 ```text
-launch url=https://www.instagram.com/
 method=workbench.action.browser.open
 ok=true
 ```
@@ -76,7 +77,6 @@ workbench.action.browser.open: no
 `Waiting Room Spike: Open Instagram` succeeded with:
 
 ```text
-launch url=https://www.instagram.com/
 method=workbench.action.openBrowserEditor
 ok=true
 ```

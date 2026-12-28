@@ -8,16 +8,30 @@ const host = vi.hoisted(() => {
   return {
     handlers,
     commands: {
+      executeCommand: vi.fn(),
+      getCommands: vi.fn(),
       registerCommand(id: string, handler: () => void) {
         handlers.set(id, handler);
         return { dispose: () => handlers.delete(id) };
       },
     },
-    window: { createOutputChannel: vi.fn(), showInformationMessage: vi.fn() },
+    window: {
+      showInputBox: vi.fn(),
+      showErrorMessage: vi.fn(),
+      createOutputChannel: vi.fn(),
+      showInformationMessage: vi.fn(),
+    },
   };
 });
 
-vi.mock("vscode", () => ({ commands: host.commands, window: host.window }));
+vi.mock("vscode", () => ({
+  commands: host.commands,
+  window: host.window,
+  Uri: { parse: (url: string) => url },
+  ViewColumn: { Beside: 2 },
+  env: { appName: "test" },
+  version: "test",
+}));
 
 it("registers, invokes and disposes Hello independently of other commands", () => {
   const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -74,5 +88,62 @@ it("keeps Hello and the webview available if Instagram setup fails", () => {
   } finally {
     warn.mockRestore();
     for (const subscription of subscriptions) subscription.dispose();
+  }
+});
+
+it("suppresses new spike prompts and ignores input returned after disabling", async () => {
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  const subscriptions: ExtensionContext["subscriptions"] = [];
+  host.window.createOutputChannel.mockReturnValueOnce({ dispose: vi.fn() });
+  host.window.showInputBox.mockResolvedValueOnce("invalid");
+  try {
+    activate({ subscriptions } as ExtensionContext);
+    const prompt = host.handlers.get("waitingRoom.spike.openInstagramUrl")!;
+    prompt();
+    host.handlers.get("waitingRoom.disableSession")!();
+    prompt();
+    await Promise.resolve();
+    expect(host.window.showInputBox).toHaveBeenCalledOnce();
+    expect(host.window.showErrorMessage).not.toHaveBeenCalled();
+  } finally {
+    warn.mockRestore();
+    for (const item of subscriptions) item.dispose();
+  }
+});
+
+it("keeps URLs and rejected host calls out of diagnostics", async () => {
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  const subscriptions: ExtensionContext["subscriptions"] = [];
+  const output = { dispose: vi.fn(), appendLine: vi.fn() };
+  host.window.createOutputChannel.mockReturnValueOnce(output);
+  host.window.showInputBox.mockResolvedValueOnce(
+    "https://instagram.com/reel/private/?token=private",
+  );
+  host.commands.getCommands
+    .mockResolvedValueOnce(["simpleBrowser.show"])
+    .mockRejectedValueOnce(new Error("private"));
+  host.commands.executeCommand.mockRejectedValueOnce(new Error("private"));
+  try {
+    activate({ subscriptions } as ExtensionContext);
+    await host.handlers.get("waitingRoom.spike.openInstagramUrl")!();
+    expect(output.appendLine).toHaveBeenCalledWith("ok=false");
+    expect(host.window.showErrorMessage).toHaveBeenCalledOnce();
+    await host.handlers.get("waitingRoom.spike.probeBrowserCommands")!();
+    await host.handlers.get("waitingRoom.spike.webview")!();
+    expect(
+      warn.mock.calls.filter(
+        ([message]) => message === "Waiting Room: spike command unavailable.",
+      ),
+    ).toHaveLength(2);
+    expect(
+      JSON.stringify([
+        output.appendLine.mock.calls,
+        host.window.showErrorMessage.mock.calls,
+        warn.mock.calls,
+      ]),
+    ).not.toMatch(/private|instagram\.com/i);
+  } finally {
+    warn.mockRestore();
+    for (const item of subscriptions) item.dispose();
   }
 });

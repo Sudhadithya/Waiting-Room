@@ -1,9 +1,13 @@
 import * as vscode from "vscode";
 import type { RunManager } from "../../core";
-import { lifecycle } from "./executions";
+import { lifecycle, type Session } from "./executions";
 
-export function tasks(subscriptions: vscode.Disposable[], runs: RunManager) {
-  const observer = lifecycle("task", runs);
+export function tasks(
+  subscriptions: vscode.Disposable[],
+  runs: RunManager,
+  session: Session,
+) {
+  const observer = lifecycle("task", runs, session);
   const start = ({ execution }: vscode.TaskStartEvent) =>
     observer.start(execution);
   subscriptions.push(vscode.tasks.onDidStartTask(start));

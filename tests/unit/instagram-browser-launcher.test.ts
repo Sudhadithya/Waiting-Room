@@ -11,6 +11,12 @@ describe("isAllowedInstagramUrl", () => {
     expect(isAllowedInstagramUrl(INSTAGRAM_HOME_URL)).toBe(true);
     expect(isAllowedInstagramUrl("https://instagram.com/reel/abc")).toBe(true);
     expect(isAllowedInstagramUrl("http://www.instagram.com/")).toBe(false);
+    expect(isAllowedInstagramUrl("https://user:pass@instagram.com/")).toBe(
+      false,
+    );
+    expect(isAllowedInstagramUrl("https://user@www.instagram.com/")).toBe(
+      false,
+    );
     expect(isAllowedInstagramUrl("https://example.com/")).toBe(false);
   });
 });

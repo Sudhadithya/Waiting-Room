@@ -69,6 +69,12 @@ export async function readSpikeState(
   return parseSpikeState(store.get(SPIKE_STATE_KEY));
 }
 
+export async function resetSpikeState(store: SpikeStateStore) {
+  const state = defaultSpikeState();
+  await store.update(SPIKE_STATE_KEY, state);
+  return state;
+}
+
 export async function writeSpikeState(
   store: SpikeStateStore,
   note: string,

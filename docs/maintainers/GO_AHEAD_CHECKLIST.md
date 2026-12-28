@@ -10,14 +10,16 @@ Use this checklist at the project kickoff. The goal is to resolve foundational a
 - [ ] Notification and session-control behaviour is confirmed.
 
 ## Technical sign-off
-- [ ] VS Code extension scaffold runs.
-- [ ] Terminal lifecycle spike is demonstrated.
-- [ ] Task lifecycle spike is demonstrated.
+
+See the [execution spike results](EPIC_1_SPIKES.md), [Instagram checks](../spikes/WR-015-instagram-browser.md) and [VS Code and Cursor verification](EPIC_3_IDE.md).
+- [x] VS Code extension scaffold runs.
+- [x] Terminal lifecycle spike is demonstrated.
+- [x] Task lifecycle spike is demonstrated.
 - [ ] Claude hook spike is demonstrated.
-- [ ] Copilot capability spike is documented.
-- [ ] Codex hook spike is demonstrated.
-- [ ] Instagram Simple Browser spike is demonstrated or limitation documented.
-- [ ] Cursor compatibility risks are documented.
+- [x] Copilot capability spike is documented.
+- [x] Codex hook spike is demonstrated.
+- [x] Instagram Simple Browser spike is demonstrated or limitation documented.
+- [x] Cursor compatibility risks are documented.
 - [ ] Event contract is approved.
 - [ ] Activity contract is approved.
 - [ ] Webview message contract is approved.

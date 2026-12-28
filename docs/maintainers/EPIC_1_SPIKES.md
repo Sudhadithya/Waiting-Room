@@ -53,6 +53,8 @@ Check the event order and exit availability, not the exact durations. An untrust
 
 ### Hook verification
 
+The collector checks the probe directory and signals file before appending. Use a private directory owned by the current user. On Windows only the owner, SYSTEM and Administrators may have allow rules. Windows PowerShell must be available to inspect permissions. On POSIX use mode 0700 for the directory and 0600 for the file. Linked files and unverifiable permissions suppress collection. Run `tests/spikes/checkCapture.ps1` in Windows PowerShell for a synthetic check without configuring agents.
+
 Only use a new test profile and an empty folder with explicit consent. In a separate test shell, set `CLAUDE_CONFIG_DIR` and `CODEX_HOME` to separate fresh directories under the probe directory. Start clients from the temporary workspace. Substitute the absolute path to the compiled collector for `C:/probe/capture.cjs` below. Use forward slashes on Windows.
 
 For Claude use `$CLAUDE_CONFIG_DIR/settings.json`. For Codex use `$CODEX_HOME/hooks.json` with the final argument changed from `claude` to `codex` in both commands.
