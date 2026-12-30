@@ -12,12 +12,36 @@ const host = vi.hoisted(() => {
         handlers.set(id, handler);
         return { dispose: () => handlers.delete(id) };
       },
+      executeCommand: vi.fn(),
     },
-    window: { createOutputChannel: vi.fn(), showInformationMessage: vi.fn() },
+    window: {
+      createOutputChannel: vi.fn(),
+      showInformationMessage: vi.fn(),
+      registerWebviewViewProvider: vi.fn(() => ({ dispose: vi.fn() })),
+    },
   };
 });
 
-vi.mock("vscode", () => ({ commands: host.commands, window: host.window }));
+vi.mock("vscode", () => ({
+  commands: host.commands,
+  window: host.window,
+  Uri: { parse: vi.fn() },
+  ViewColumn: { Beside: 2 },
+  env: { appName: "Cursor" },
+  version: "1.147.0",
+}));
+
+function activateWithState() {
+  const subscriptions: ExtensionContext["subscriptions"] = [];
+  activate({
+    subscriptions,
+    workspaceState: {
+      get: () => undefined,
+      update: async () => undefined,
+    },
+  } as unknown as ExtensionContext);
+  return subscriptions;
+}
 
 it("registers, invokes and disposes Hello independently of other commands", () => {
   const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -29,8 +53,7 @@ it("registers, invokes and disposes Hello independently of other commands", () =
   );
 
   host.commands.registerCommand("other.command", vi.fn());
-  const subscriptions: ExtensionContext["subscriptions"] = [];
-  activate({ subscriptions } as ExtensionContext);
+  const subscriptions = activateWithState();
   expect(warn).toHaveBeenCalledWith(
     "Waiting Room: Terminal monitoring unavailable.",
   );
@@ -39,7 +62,11 @@ it("registers, invokes and disposes Hello independently of other commands", () =
   );
   warn.mockRestore();
 
-  expect(subscriptions).toHaveLength(manifest.contributes.commands.length + 1);
+  expect(subscriptions).toHaveLength(manifest.contributes.commands.length + 2);
+  expect(host.window.registerWebviewViewProvider).toHaveBeenCalledWith(
+    "waitingRoom.sidebar",
+    expect.any(Object),
+  );
   for (const { command } of manifest.contributes.commands) {
     expect(host.handlers.get(command)).toEqual(expect.any(Function));
   }
@@ -63,11 +90,11 @@ it("keeps Hello and the webview available if Instagram setup fails", () => {
   host.window.createOutputChannel.mockImplementationOnce(() => {
     throw new Error("Unavailable");
   });
-  const subscriptions: ExtensionContext["subscriptions"] = [];
+  const subscriptions = activateWithState();
   try {
-    activate({ subscriptions } as ExtensionContext);
     expect(host.handlers.has("waitingRoom.hello")).toBe(true);
     expect(host.handlers.has("waitingRoom.spike.webview")).toBe(true);
+    expect(host.handlers.has("waitingRoom.openSidebar")).toBe(true);
     expect(warn).toHaveBeenCalledWith(
       "Waiting Room: Instagram spike unavailable.",
     );

@@ -12,10 +12,32 @@
     "onStartupFinished"
   ],
   "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "waitingRoom",
+          "title": "Waiting Room",
+          "icon": "media/waiting-room.svg"
+        }
+      ]
+    },
+    "views": {
+      "waitingRoom": [
+        {
+          "type": "webview",
+          "id": "waitingRoom.sidebar",
+          "name": "Waiting Room"
+        }
+      ]
+    },
     "commands": [
       {
         "command": "waitingRoom.hello",
         "title": "Waiting Room: Hello"
+      },
+      {
+        "command": "waitingRoom.openSidebar",
+        "title": "Waiting Room: Open Sidebar"
       },
       {
         "command": "waitingRoom.spike.openInstagram",

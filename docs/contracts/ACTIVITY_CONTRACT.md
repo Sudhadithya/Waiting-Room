@@ -2,24 +2,31 @@
 
 **Owner:** Harshith  
 **Consumers:** Activity manager, recommendation service, Webview  
-**Status:** Initial contract; review before implementation
+**Status:** Draft for WR-040; both owners must approve before this is treated as agreed  
+**Related decisions:** D-006, D-007, D-008, D-011, D-014, D-015, D-018, D-024, D-025
 
 ## 1. Design principles
 
 - Activities are optional.
 - Activity lifecycle is independent from execution lifecycle.
-- An execution finishing never destroys activity state.
+- An execution finishing never destroys, pauses, completes, or skips activity state.
 - Activities should have a natural stopping point.
 - Activities must declare approximate duration, not promise exact completion time.
 - Persist state where resuming is meaningful.
 - UI components must not own the only copy of persistent state.
+- Skipping is not completing.
 
 ## 2. Activity model
 
-Suggested domain contract:
-
 ```ts
 export type ActivityCategory = "micro" | "short" | "extended";
+export type ActivityPersistence = "persistent" | "session";
+export type ActivityStatus =
+  | "not_started"
+  | "active"
+  | "paused"
+  | "completed"
+  | "skipped";
 
 export interface ActivityDescriptor {
   id: string;
@@ -28,115 +35,91 @@ export interface ActivityDescriptor {
   category: ActivityCategory;
   estimatedDurationSeconds: number;
   enabledByDefault: boolean;
-  persistence: "persistent" | "session";
+  persistence: ActivityPersistence;
 }
 
 export interface ActivityState<T = unknown> {
   activityId: string;
   schemaVersion: number;
   data: T;
-  status: "not_started" | "active" | "paused" | "completed";
+  status: ActivityStatus;
   updatedAt: number;
-}
-
-export interface ActivityController<T = unknown> {
-  start(): Promise<void> | void;
-  pause(): Promise<void> | void;
-  resume(): Promise<void> | void;
-  complete(): Promise<void> | void;
-  saveState(): Promise<ActivityState<T>> | ActivityState<T>;
-  restoreState(state: ActivityState<T>): Promise<void> | void;
+  runId?: string;
 }
 ```
 
-The interface may be refined during implementation, but it must preserve the semantics above.
+`schemaVersion` for the current activity snapshot is `1`.
 
 ## 3. Activity lifecycle
 
-Suggested states:
-- `not_started`
-- `active`
-- `paused`
-- `completed`
+Legal transitions:
 
-Possible transitions:
 - `not_started -> active`
-- `active -> paused`
 - `paused -> active`
+- `completed -> active`
+- `skipped -> active`
+- `active -> paused`
 - `active -> completed`
 - `paused -> completed`
+- `active -> skipped`
+- `paused -> skipped`
 
-Skipping an activity is a user action and should be recorded separately from successful completion. An activity can be paused when the user leaves it, but task completion does not imply activity pause or completion.
+Illegal transitions are rejected and leave state unchanged.
+
+A run finishing is not an activity transition.
 
 ## 4. Initial activity catalogue
 
-### Intent Note
-- User writes what they intend to inspect when the run finishes.
-- Save automatically or on explicit action.
-- Associate with a run when useful.
-- Restore after reload/restart.
-- Return card can display the note.
+Only the D-006 activities are in the catalogue:
 
-### Word Puzzle
-- One puzzle per configured day/timezone policy.
-- Save puzzle identifier, guesses, keyboard/board state, and completion state.
-- Do not lose a partially completed puzzle after a run ends.
-- Avoid requiring a network request for the core puzzle experience.
+| ID | Title | Category | Persistence | Enabled by default |
+| --- | --- | --- | --- | --- |
+| `intent-note` | Intent Note | short | persistent | yes |
+| `word-puzzle` | Word Puzzle | extended | persistent | yes |
+| `developer-trivia` | Developer Trivia | micro | session | yes |
+| `micro-break` | Micro-break | micro | session | yes |
+| `instagram` | Instagram | extended | persistent | no |
 
-### Developer Trivia
-- One short question at a time.
-- Initial MVP may use a bundled local question set.
-- Save current question only for the current session initially.
-- Avoid an infinite feed or endless quiz flow.
-
-### Micro-break
-- Offer a short eye-rest, stretch, or breathing prompt.
-- Timer is advisory.
-- Do not claim to provide medical advice.
-- User can end early or continue.
-
-### Instagram
-- Optional and explicitly user-selected.
-- Launch Instagram in a VS Code editor browser tab, not the Waiting Room sidebar.
-- Show: “THIS IS NOT PRODUCTIVE PROLLY.”
-- Configurable time limit.
-- Store a local list of Reel URLs and timestamps when URLs are available through supported, explicit user actions.
-- Offer “Continue where you left off” by reopening the last stored URL.
-- Exact video frame/time restoration is not required.
-- Do not scrape the page, access private player state, or promise that Instagram will always retain the URL.
-- On time-limit expiry, notify and offer “Return to Work” / “Continue Anyway”.
-- Never close the tab or force focus.
+Instagram remains optional and user-selected. Recommendation must not start it. The exact disclaimer is `THIS IS NOT PRODUCTIVE PROLLY.`
 
 ## 5. Recommendation compatibility
 
-Activities should expose duration metadata to the recommendation service. The recommendation service chooses an eligible activity based on estimated remaining wait and user preferences.
-
-Initial bands:
-- Micro: 5–20 seconds.
-- Short: 20–60 seconds.
-- Extended: 60–180 seconds.
-
-These are recommendation hints, not constraints. Users can choose any activity and continue it after the run ends.
+Activities expose `id` and `category` to the recommendation service. Duration bands remain hints. The user may choose any enabled activity, including one outside the suggested band.
 
 ## 6. Persistence
 
-Persisted activity state must:
-- Include activity ID and schema version.
-- Be validated on restore.
-- Handle missing/corrupt/older state gracefully.
-- Be written atomically where practical.
-- Avoid secrets and unnecessary personal data.
+Persisted snapshot:
 
-Do not serialize React component state as the long-term activity contract. Persist domain state.
+```ts
+{
+  schemaVersion: 1,
+  activities: Record<string, ActivityState>
+}
+```
+
+Rules:
+
+- Include activity ID and schema version.
+- Validate on restore.
+- Missing state restores empty `not_started` records.
+- Corrupt or unknown-version state restores empty records and reports `corrupt`.
+- Session activities restore as `not_started` with empty data after reload.
+- Persistent activities restore their last valid domain state.
+- The Webview never writes storage. The host writes through a persistence interface.
+- Do not persist prompts, terminal output, secrets, or React component state.
+
+Storage key: `waitingRoom.activityState`
 
 ## 7. UI contract
 
-The activity manager provides a view model to the UI. The UI sends user intents such as:
+The activity manager provides a view model to the UI. The UI sends user intents:
+
 - `start_activity`
 - `pause_activity`
 - `resume_activity`
 - `complete_activity`
 - `skip_activity`
 - `save_activity_state`
+- `open_instagram`
 
-The extension host validates and processes these intents. The Webview must not directly write arbitrary persisted data.
+The extension host validates and processes these intents.

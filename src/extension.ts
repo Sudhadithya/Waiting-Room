@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import { RunManager } from "./core";
+import { DurationEstimator, RunManager, type WaitingEvent } from "./core";
 import { terminal } from "./integrations/vscode/terminal";
 import { tasks } from "./integrations/vscode/tasks";
 
@@ -9,11 +9,48 @@ import {
   launchInstagramInEditorTab,
   probeBrowserCommands,
 } from "./integrations/vscode/instagram-browser-launcher";
+import { ActivityManager } from "./activities/manager";
+import {
+  SIDEBAR_VIEW_ID,
+  WaitingRoomSidebarProvider,
+} from "./ui/sidebar/provider";
 import { SpikeWebviewPanel } from "./ui/webview/spike-panel";
 
 export function activate(context: vscode.ExtensionContext): void {
   const { subscriptions } = context;
-  startMonitoring(subscriptions);
+  const estimator = new DurationEstimator();
+  let sidebar: WaitingRoomSidebarProvider | undefined;
+  const monitoring = startMonitoring(subscriptions, (runs) => {
+    for (const run of runs.getRuns()) {
+      if (run.state === "done") {
+        estimator.recordObservation(run);
+      }
+    }
+    void sidebar?.refresh();
+  });
+
+  register(subscriptions, "Waiting Room sidebar", (owned) => {
+    const activityManager = new ActivityManager(context.workspaceState);
+    sidebar = new WaitingRoomSidebarProvider(activityManager, () => ({
+      runs: monitoring.getRuns(),
+      now: Date.now(),
+      sessionEnabled: true,
+      estimate: (run, now) =>
+        estimator.estimate(
+          run.workspaceId,
+          run.key,
+          run.startedAt === undefined ? 0 : Math.max(0, now - run.startedAt),
+        ),
+    }));
+    owned.push(
+      vscode.window.registerWebviewViewProvider(SIDEBAR_VIEW_ID, sidebar),
+    );
+    owned.push(
+      vscode.commands.registerCommand("waitingRoom.openSidebar", () => {
+        void vscode.commands.executeCommand(`${SIDEBAR_VIEW_ID}.focus`);
+      }),
+    );
+  });
 
   register(subscriptions, "Webview spike", (owned) => {
     const spikePanel = new SpikeWebviewPanel(context);
@@ -68,8 +105,19 @@ function register(
   }
 }
 
-export function startMonitoring(subscriptions: vscode.Disposable[]) {
+export function startMonitoring(
+  subscriptions: vscode.Disposable[],
+  onRunChange?: (runs: RunManager) => void,
+) {
   const runs = new RunManager();
+  const apply = runs.apply.bind(runs);
+  runs.apply = (event: WaitingEvent) => {
+    const result = apply(event);
+    if (result) {
+      onRunChange?.(runs);
+    }
+    return result;
+  };
   register(subscriptions, "Hello command", (owned) => {
     owned.push(
       vscode.commands.registerCommand("waitingRoom.hello", async () => {
@@ -87,7 +135,7 @@ export function startMonitoring(subscriptions: vscode.Disposable[]) {
     terminal(owned, runs),
   );
   register(subscriptions, "Task monitoring", (owned) => tasks(owned, runs));
-  return { getRuns: () => runs.getRuns() };
+  return { getRuns: () => runs.getRuns(), runs };
 }
 
 async function openInstagramUrlSpike(
