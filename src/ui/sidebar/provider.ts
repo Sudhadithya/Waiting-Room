@@ -89,6 +89,10 @@ export class WaitingRoomSidebarProvider implements vscode.WebviewViewProvider {
           await this.postViewModel();
           return;
         case "open_instagram":
+          if (!this.getSession().sessionEnabled) {
+            await this.postError("Waiting Room is disabled for this session.");
+            return;
+          }
           await this.openInstagram(validation.intent.payload.url);
           return;
       }

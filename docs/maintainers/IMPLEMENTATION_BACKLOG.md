@@ -20,6 +20,7 @@ Priority:
 - [x] **WR-002 — Create architecture and contract docs**<br>
   **Owner:** Both · **Priority:** P0<br>
   **Scope:** Adopt PRD, architecture, event, activity, contribution, decision docs.<br>
+  **Evidence:** [Both owners approved the event and activity contracts](GO_AHEAD_CHECKLIST.md#technical-sign-off) before dependent implementation began.<br>
   **Acceptance:** Both developers approve shared contracts before dependent implementation begins.
 
 ## Epic 1 — Feasibility spikes
@@ -34,6 +35,7 @@ Priority:
 
 - [x] **WR-012 — Claude Code hook spike**<br>
   **Owner:** Sudhadithya · **Priority:** P0<br>
+  **Status:** Verified CLI and authenticated panel stops. The panel emitted two attention signals for one permission request. See [spike evidence](EPIC_1_SPIKES.md).<br>
   **Acceptance:** Verify relevant events in terminal and native IDE panel; capture safe fixtures; map needs-you vs completion.
 
 - [x] **WR-013 — Copilot hook spike**<br>
@@ -44,12 +46,14 @@ Priority:
   **Owner:** Sudhadithya · **Priority:** P0<br>
   **Acceptance:** Verify lifecycle events, hook configuration, and correlation; capture safe fixtures.
 
-- [ ] **WR-015 — Instagram Simple Browser spike**<br>
+- [x] **WR-015 — Instagram Simple Browser spike**<br>
   **Owner:** Harshith · **Priority:** P0<br>
+  **Evidence:** [Editor browser spike and host limitations](../spikes/WR-015-instagram-browser.md).<br>
   **Acceptance:** Open Instagram in an editor tab in VS Code; test login, Reel URL navigation, and Cursor behaviour. Document exact invocation and limitations.
 
-- [ ] **WR-016 — Webview messaging and persistence spike**<br>
+- [x] **WR-016 — Webview messaging and persistence spike**<br>
   **Owner:** Harshith · **Priority:** P0<br>
+  **Evidence:** [Reload test](../spikes/WR-016-webview-persistence.md). Shared contract approval remains separate.<br>
   **Acceptance:** Webview sends typed user intent; extension validates it; sample versioned state survives reload.
 
 ## Epic 2 — Core engine
@@ -84,17 +88,17 @@ Priority:
 
 ## Epic 3 — IDE shell and UI
 
-WR-030 through WR-032 are implemented and awaiting review. See [IDE adapter verification](EPIC_3_IDE.md).
+WR-030 through WR-032 have merged. WR-033 is implemented and awaiting review. See [IDE adapter verification](EPIC_3_IDE.md).
 
-- [ ] **WR-030 — Implement extension activation and command registration**<br>
+- [x] **WR-030 — Implement extension activation and command registration**<br>
   **Owner:** Sudhadithya · **Priority:** P0<br>
   **Acceptance:** Extension activates reliably; commands registered; failures surfaced safely.
 
-- [ ] **WR-031 — Implement terminal adapter**<br>
+- [x] **WR-031 — Implement terminal adapter**<br>
   **Owner:** Sudhadithya · **Priority:** P0<br>
   **Acceptance:** Normalized events emitted from terminal lifecycle; integration tests cover missing exit status.
 
-- [ ] **WR-032 — Implement task adapter**<br>
+- [x] **WR-032 — Implement task adapter**<br>
   **Owner:** Sudhadithya · **Priority:** P0<br>
   **Acceptance:** Normalized task events emitted where process lifecycle is available.
 

@@ -1,5 +1,6 @@
 import * as vscode from "vscode";
 import { DurationEstimator, RunManager, type WaitingEvent } from "./core";
+import type { Session } from "./integrations/vscode/executions";
 import { terminal } from "./integrations/vscode/terminal";
 import { tasks } from "./integrations/vscode/tasks";
 
@@ -20,7 +21,7 @@ export function activate(context: vscode.ExtensionContext): void {
   const { subscriptions } = context;
   const estimator = new DurationEstimator();
   let sidebar: WaitingRoomSidebarProvider | undefined;
-  const monitoring = startMonitoring(subscriptions, (runs) => {
+  const session = startMonitoring(subscriptions, (runs) => {
     for (const run of runs.getRuns()) {
       if (run.state === "done") {
         estimator.recordObservation(run);
@@ -32,9 +33,9 @@ export function activate(context: vscode.ExtensionContext): void {
   register(subscriptions, "Waiting Room sidebar", (owned) => {
     const activityManager = new ActivityManager(context.workspaceState);
     sidebar = new WaitingRoomSidebarProvider(activityManager, () => ({
-      runs: monitoring.getRuns(),
+      runs: session.getRuns(),
       now: Date.now(),
-      sessionEnabled: true,
+      sessionEnabled: session.sessionEnabled,
       estimate: (run, now) =>
         estimator.estimate(
           run.workspaceId,
@@ -56,7 +57,7 @@ export function activate(context: vscode.ExtensionContext): void {
     const spikePanel = new SpikeWebviewPanel(context);
     owned.push(
       vscode.commands.registerCommand("waitingRoom.spike.webview", () => {
-        void spikePanel.show();
+        return spikePanel.show().catch(reportSpikeFailure);
       }),
     );
   });
@@ -68,14 +69,22 @@ export function activate(context: vscode.ExtensionContext): void {
     owned.push(spikeOutput);
     owned.push(
       vscode.commands.registerCommand("waitingRoom.spike.openInstagram", () => {
-        void openInstagramSpike(spikeOutput, INSTAGRAM_HOME_URL);
+        if (session.sessionEnabled)
+          return openInstagramSpike(
+            spikeOutput,
+            INSTAGRAM_HOME_URL,
+            session,
+          ).catch(reportSpikeFailure);
       }),
     );
     owned.push(
       vscode.commands.registerCommand(
         "waitingRoom.spike.openInstagramUrl",
         () => {
-          void openInstagramUrlSpike(spikeOutput);
+          if (session.sessionEnabled)
+            return openInstagramUrlSpike(spikeOutput, session).catch(
+              reportSpikeFailure,
+            );
         },
       ),
     );
@@ -83,11 +92,18 @@ export function activate(context: vscode.ExtensionContext): void {
       vscode.commands.registerCommand(
         "waitingRoom.spike.probeBrowserCommands",
         () => {
-          void probeBrowserCommandsSpike(spikeOutput);
+          if (session.sessionEnabled)
+            return probeBrowserCommandsSpike(spikeOutput, session).catch(
+              reportSpikeFailure,
+            );
         },
       ),
     );
   });
+}
+
+function reportSpikeFailure() {
+  console.warn("Waiting Room: spike command unavailable.");
 }
 
 function register(
@@ -101,26 +117,83 @@ function register(
     subscriptions.push(...owned);
   } catch {
     console.warn(`Waiting Room: ${name} unavailable.`);
-    for (const item of owned) item.dispose();
+    for (const item of owned) {
+      try {
+        item.dispose();
+      } catch {
+        console.warn("Waiting Room: subscription cleanup failed.");
+      }
+    }
   }
 }
 
 export function startMonitoring(
   subscriptions: vscode.Disposable[],
-  onRunChange?: (runs: RunManager) => void,
+  onChange?: (runs: RunManager) => void,
 ) {
   const runs = new RunManager();
   const apply = runs.apply.bind(runs);
   runs.apply = (event: WaitingEvent) => {
     const result = apply(event);
     if (result) {
-      onRunChange?.(runs);
+      onChange?.(runs);
     }
     return result;
   };
+  let enabled = true;
+  const session = {
+    get sessionEnabled() {
+      return enabled;
+    },
+    getRuns: () => runs.getRuns(),
+  };
+
+  // Serialize palette changes. Silence prompts during either transition.
+  let pending: Promise<void> | undefined;
+  async function setEnabled(value: boolean): Promise<void> {
+    if (pending) return pending.then(() => setEnabled(value));
+    if (enabled === value) return;
+    pending = updateSession(value);
+    try {
+      await pending;
+    } finally {
+      pending = undefined;
+    }
+  }
+
+  async function updateSession(value: boolean) {
+    const previous = enabled;
+    enabled = false;
+    try {
+      await vscode.commands.executeCommand(
+        "setContext",
+        "waitingRoom.disabled",
+        !value,
+      );
+      enabled = value;
+      onChange?.(runs);
+    } catch {
+      enabled = previous;
+      console.warn("Waiting Room: command palette state unavailable.");
+    }
+  }
+
+  register(subscriptions, "Session controls", (owned) => {
+    owned.push(
+      vscode.commands.registerCommand("waitingRoom.disableSession", () =>
+        setEnabled(false),
+      ),
+    );
+    owned.push(
+      vscode.commands.registerCommand("waitingRoom.enableSession", () =>
+        setEnabled(true),
+      ),
+    );
+  });
   register(subscriptions, "Hello command", (owned) => {
     owned.push(
       vscode.commands.registerCommand("waitingRoom.hello", async () => {
+        if (!enabled) return;
         try {
           await vscode.window.showInformationMessage(
             "Hello from Waiting Room!",
@@ -132,14 +205,17 @@ export function startMonitoring(
     );
   });
   register(subscriptions, "Terminal monitoring", (owned) =>
-    terminal(owned, runs),
+    terminal(owned, runs, session),
   );
-  register(subscriptions, "Task monitoring", (owned) => tasks(owned, runs));
-  return { getRuns: () => runs.getRuns(), runs };
+  register(subscriptions, "Task monitoring", (owned) =>
+    tasks(owned, runs, session),
+  );
+  return session;
 }
 
 async function openInstagramUrlSpike(
   output: vscode.OutputChannel,
+  session: Session,
 ): Promise<void> {
   const entered = await vscode.window.showInputBox({
     title: "Open Instagram URL",
@@ -148,19 +224,20 @@ async function openInstagramUrlSpike(
     ignoreFocusOut: true,
   });
 
-  if (!entered) {
+  if (!entered || !session.sessionEnabled) {
     return;
   }
 
-  await openInstagramSpike(output, entered);
+  await openInstagramSpike(output, entered, session);
 }
 
 async function openInstagramSpike(
   output: vscode.OutputChannel,
   url: string,
+  session: Session,
 ): Promise<void> {
   if (!isAllowedInstagramUrl(url)) {
-    void vscode.window.showErrorMessage(
+    await vscode.window.showErrorMessage(
       "Only https://instagram.com URLs can be opened.",
     );
     return;
@@ -173,7 +250,6 @@ async function openInstagramSpike(
     vscode.ViewColumn.Beside,
   );
 
-  output.appendLine(`launch url=${url}`);
   output.appendLine(`host=${vscode.env.appName} ${vscode.version}`);
   output.appendLine(
     `available=${result.available
@@ -183,12 +259,9 @@ async function openInstagramSpike(
   output.appendLine(`attempted=${result.attempted.join(", ") || "(none)"}`);
   output.appendLine(`method=${result.method ?? "(none)"}`);
   output.appendLine(`ok=${result.ok}`);
-  if (result.error) {
-    output.appendLine(`error=${result.error}`);
-  }
 
-  if (!result.ok) {
-    void vscode.window.showErrorMessage(
+  if (!result.ok && session.sessionEnabled) {
+    await vscode.window.showErrorMessage(
       `Instagram could not open in an editor tab: ${result.error ?? "unknown error"}`,
     );
   }
@@ -196,13 +269,15 @@ async function openInstagramSpike(
 
 async function probeBrowserCommandsSpike(
   output: vscode.OutputChannel,
+  session: Session,
 ): Promise<void> {
   const probes = await probeBrowserCommands(vscode.commands);
+  if (!session.sessionEnabled) return;
   const summary = probes
     .map((probe) => `${probe.command}: ${probe.available ? "yes" : "no"}`)
     .join(" · ");
   output.appendLine(`probe host=${vscode.env.appName} ${vscode.version}`);
   output.appendLine(summary);
   output.show(true);
-  void vscode.window.showInformationMessage(summary);
+  await vscode.window.showInformationMessage(summary);
 }

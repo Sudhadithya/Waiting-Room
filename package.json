@@ -30,6 +30,18 @@
         }
       ]
     },
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "waitingRoom.disableSession",
+          "when": "!waitingRoom.disabled"
+        },
+        {
+          "command": "waitingRoom.enableSession",
+          "when": "waitingRoom.disabled"
+        }
+      ]
+    },
     "commands": [
       {
         "command": "waitingRoom.hello",
@@ -38,6 +50,14 @@
       {
         "command": "waitingRoom.openSidebar",
         "title": "Waiting Room: Open Sidebar"
+      },
+      {
+        "command": "waitingRoom.disableSession",
+        "title": "Waiting Room: Disable for This Session"
+      },
+      {
+        "command": "waitingRoom.enableSession",
+        "title": "Waiting Room: Enable for This Session"
       },
       {
         "command": "waitingRoom.spike.openInstagram",

@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   defaultSpikeState,
   parseSpikeState,
+  resetSpikeState,
+  SPIKE_STATE_KEY,
   writeSpikeState,
 } from "../../src/persistence/spike-sample-state";
 
@@ -62,4 +64,16 @@ describe("writeSpikeState", () => {
     });
     expect(updates).toEqual([state]);
   });
+});
+
+it("resets only the stored spike note", async () => {
+  const updates: unknown[] = [];
+  const state = await resetSpikeState({
+    get: () => undefined,
+    update: async (key, value) => {
+      updates.push([key, value]);
+    },
+  });
+  expect(state).toEqual(defaultSpikeState());
+  expect(updates).toEqual([[SPIKE_STATE_KEY, state]]);
 });

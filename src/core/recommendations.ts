@@ -7,9 +7,20 @@ export interface RecommendationPreferences {
 }
 
 const interactive =
-  /^(?:(?:bash|zsh|sh|fish|cmd|powershell|pwsh|node|python3?|ipython|irb|jshell|sqlite3|psql|repl|vite)(?:\.exe)?$|vite:preview$|(?:ssh|vim|vi|nvim|nano|emacs|nodemon)(?:\.exe)?(?:$|:))/;
+  /^(?:bash|zsh|sh|fish|cmd|powershell|pwsh|node|python3?|ipython|irb|jshell|sqlite3|psql|repl|vite|ssh|vim|vi|nvim|nano|emacs|nodemon)(?:\.exe)?$/;
+
+export function isInteractiveExecutable(name: string) {
+  return interactive.test(name);
+}
+
+const interactiveKey =
+  /^(?:vite:preview$|(?:ssh|vim|vi|nvim|nano|emacs|nodemon)(?:\.exe)?:)/;
 const watcher =
   /(^|[:.-])(dev|watch|watcher|serve|server|repl|start|interactive)([:.-]|$)/;
+
+export function isWatcherKey(key: string) {
+  return watcher.test(key);
+}
 
 export function isEligibleForRecommendation(
   run: Run,
@@ -19,8 +30,9 @@ export function isEligibleForRecommendation(
   const key = run.key?.toLowerCase();
   if (
     key &&
-    (interactive.test(key) ||
-      watcher.test(key) ||
+    (isInteractiveExecutable(key) ||
+      interactiveKey.test(key) ||
+      isWatcherKey(key) ||
       prefs.ignoredKeys?.some((k) => k.toLowerCase() === key))
   )
     return false;

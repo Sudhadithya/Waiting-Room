@@ -56,6 +56,19 @@ describe("createWaitingRoomViewModel", () => {
     expect(model.returnState.available).toBe(false);
   });
 
+  it("hides recommendations while the session is disabled", () => {
+    const startedAt = 1_000;
+    const model = createWaitingRoomViewModel(createManager(), {
+      runs: [runningRun(startedAt)],
+      now: startedAt + 20_000,
+      sessionEnabled: false,
+      estimate: () => ({ totalMs: 60_000, remainingMs: 40_000 }),
+    });
+
+    expect(model.recommendation.activityIds).toEqual([]);
+    expect(model.recommendation.detail).toContain("disabled for this session");
+  });
+
   it("shows return state after a run finishes and leaves activity state unchanged", async () => {
     const manager = createManager();
     await manager.apply("start", "intent-note");

@@ -36,6 +36,8 @@ export function isAllowedInstagramUrl(value: string): boolean {
     const url = new URL(value);
     return (
       url.protocol === "https:" &&
+      !url.username &&
+      !url.password &&
       (url.hostname === "instagram.com" || url.hostname === "www.instagram.com")
     );
   } catch {
@@ -73,7 +75,6 @@ export async function launchInstagramInEditorTab(
   }
 
   const uri = uris.parse(url);
-  let lastError: string | undefined;
 
   for (const probe of available) {
     if (!probe.available) {
@@ -95,8 +96,8 @@ export async function launchInstagramInEditorTab(
         attempted,
         available,
       };
-    } catch (error) {
-      lastError = error instanceof Error ? error.message : String(error);
+    } catch {
+      // Host errors can include the full URL. Try the next candidate silently.
     }
   }
 
@@ -105,9 +106,9 @@ export async function launchInstagramInEditorTab(
     method: null,
     attempted,
     available,
-    error:
-      lastError ??
-      "No supported editor-browser command was available. vscode.env.openExternal is not an editor-tab fallback.",
+    error: attempted.length
+      ? "Editor browser launch failed."
+      : "No supported editor-browser command was available. vscode.env.openExternal is not an editor-tab fallback.",
   };
 }
 

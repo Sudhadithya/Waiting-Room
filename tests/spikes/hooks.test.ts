@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import observations from "../fixtures/epic-1.json";
 import { readHook, copilotCapability } from "./hooks";
 
 it("reduces Claude prompt submission to a session signal without prompt or path", () => {
@@ -29,6 +30,29 @@ it("separates explicit Claude attention, idle notifications, failed turns and un
   expect(signal("StopFailure")?.state).toBe("failed");
   expect(signal("SessionStart")?.state).toBeUndefined();
 });
+it("keeps the Claude panel permission request distinct from the next turn's stop", () => {
+  const panel = observations.signals.filter(
+    (s) => s.surface === "claude-panel" && s.session === "session-5",
+  );
+  expect(panel.map(({ event, state }) => [event, state])).toEqual([
+    ["UserPromptSubmit", "running"],
+    ["PermissionRequest", "needs_you"],
+    ["Notification", "needs_you"],
+    ["UserPromptSubmit", "running"],
+    ["Stop", "unknown"],
+  ]);
+  for (const { event, session, state } of panel) {
+    const payload = JSON.stringify({
+      session_id: session,
+      hook_event_name: event,
+      ...(event === "Notification" && {
+        notification_type: "permission_prompt",
+      }),
+    });
+    expect(readHook("claude", payload)).toMatchObject({ event, state });
+  }
+});
+
 it("rejects malformed, oversized, unknown version or uncorrelatable input without throwing", () => {
   const valid = { session_id: "s", hook_event_name: "Stop" };
   for (const raw of [
