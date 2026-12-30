@@ -33,9 +33,9 @@ Priority:
   **Owner:** Sudhadithya · **Priority:** P0<br>
   **Acceptance:** Demonstrate process start/end; document tasks without process lifecycle events.
 
-- [ ] **WR-012 — Claude Code hook spike**<br>
+- [x] **WR-012 — Claude Code hook spike**<br>
   **Owner:** Sudhadithya · **Priority:** P0<br>
-  **Status:** Blocked on authenticated Claude Code access. CLI stop and panel login failure were observed. Successful panel stop and live permission delivery remain unverified. See [spike evidence](EPIC_1_SPIKES.md).<br>
+  **Status:** Verified CLI and authenticated panel stops. The panel emitted two attention signals for one permission request. See [spike evidence](EPIC_1_SPIKES.md).<br>
   **Acceptance:** Verify relevant events in terminal and native IDE panel; capture safe fixtures; map needs-you vs completion.
 
 - [x] **WR-013 — Copilot hook spike**<br>

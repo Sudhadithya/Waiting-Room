@@ -17,7 +17,7 @@ See the [execution spike results](EPIC_1_SPIKES.md), [Instagram checks](../spike
 - [x] VS Code extension scaffold runs.
 - [x] Terminal lifecycle spike is demonstrated.
 - [x] Task lifecycle spike is demonstrated.
-- [ ] Claude hook spike is demonstrated.
+- [x] Claude hook spike is demonstrated.
 - [x] Copilot capability spike is documented.
 - [x] Codex hook spike is demonstrated.
 - [x] Instagram Simple Browser spike is demonstrated or limitation documented.
