@@ -11,6 +11,8 @@ Use this checklist at the project kickoff. The goal is to resolve foundational a
 
 ## Technical sign-off
 
+WR-002 confirmation recorded on 30 December 2026. Sudhadithya and Harshith approved the event and activity contracts before dependent implementation began.
+
 See the [execution spike results](EPIC_1_SPIKES.md), [Instagram checks](../spikes/WR-015-instagram-browser.md) and [VS Code and Cursor verification](EPIC_3_IDE.md).
 - [x] VS Code extension scaffold runs.
 - [x] Terminal lifecycle spike is demonstrated.
@@ -20,8 +22,8 @@ See the [execution spike results](EPIC_1_SPIKES.md), [Instagram checks](../spike
 - [x] Codex hook spike is demonstrated.
 - [x] Instagram Simple Browser spike is demonstrated or limitation documented.
 - [x] Cursor compatibility risks are documented.
-- [ ] Event contract is approved.
-- [ ] Activity contract is approved.
+- [x] [Event contract](../contracts/EVENT_CONTRACT.md) is approved.
+- [x] [Activity contract](../contracts/ACTIVITY_CONTRACT.md) is approved.
 - [ ] Webview message contract is approved.
 - [ ] Persistence approach is approved.
 

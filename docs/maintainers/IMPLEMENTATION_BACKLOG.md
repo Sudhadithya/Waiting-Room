@@ -17,10 +17,10 @@ Priority:
   **Scope:** TypeScript setup, lint, format, test, build, extension debug launch.<br>
   **Acceptance:** Fresh clone can install, test, compile, and launch Extension Development Host using documented commands.
 
-- [ ] **WR-002 — Create architecture and contract docs**<br>
+- [x] **WR-002 — Create architecture and contract docs**<br>
   **Owner:** Both · **Priority:** P0<br>
   **Scope:** Adopt PRD, architecture, event, activity, contribution, decision docs.<br>
-  **Status:** Documents are present. Both owners? contract approval still needs confirmation in the [checklist](GO_AHEAD_CHECKLIST.md).<br>
+  **Evidence:** [Both owners approved the event and activity contracts](GO_AHEAD_CHECKLIST.md#technical-sign-off) before dependent implementation began.<br>
   **Acceptance:** Both developers approve shared contracts before dependent implementation begins.
 
 ## Epic 1 — Feasibility spikes
@@ -35,7 +35,7 @@ Priority:
 
 - [ ] **WR-012 — Claude Code hook spike**<br>
   **Owner:** Sudhadithya · **Priority:** P0<br>
-  **Status:** CLI stop and panel login failure observed. Successful panel stop and live permission delivery remain unverified. See [spike evidence](EPIC_1_SPIKES.md).<br>
+  **Status:** Blocked on authenticated Claude Code access. CLI stop and panel login failure were observed. Successful panel stop and live permission delivery remain unverified. See [spike evidence](EPIC_1_SPIKES.md).<br>
   **Acceptance:** Verify relevant events in terminal and native IDE panel; capture safe fixtures; map needs-you vs completion.
 
 - [x] **WR-013 — Copilot hook spike**<br>

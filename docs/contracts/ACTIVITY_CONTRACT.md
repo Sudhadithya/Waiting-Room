@@ -2,7 +2,7 @@
 
 **Owner:** Harshith  
 **Consumers:** Activity manager, recommendation service, Webview  
-**Status:** Initial contract; review before implementation
+**Status:** Approved by Sudhadithya and Harshith before dependent implementation. See [WR-002 sign-off](../maintainers/GO_AHEAD_CHECKLIST.md#technical-sign-off).
 
 ## 1. Design principles
 
