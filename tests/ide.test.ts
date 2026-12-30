@@ -1,3 +1,4 @@
+import { isEligibleForRecommendation } from "../src/core";
 import { expect, it, vi } from "vitest";
 import { startMonitoring } from "../src/extension";
 import type { Disposable } from "vscode";
@@ -5,7 +6,7 @@ import { readFileSync } from "node:fs";
 
 const host = vi.hoisted(() => ({
   TerminalShellExecutionCommandLineConfidence: { Low: 0 },
-  commands: { registerCommand: vi.fn() },
+  commands: { registerCommand: vi.fn(), executeCommand: vi.fn() },
   window: { showInformationMessage: vi.fn().mockResolvedValue(undefined) },
   tasks: {},
 }));
@@ -13,12 +14,15 @@ vi.mock("vscode", () => host);
 
 function start() {
   const subscriptions: Disposable[] = [];
-  const command = { dispose: vi.fn() };
-  host.commands.registerCommand.mockReturnValue(command);
+  const handlers = new Map<string, () => Promise<void>>();
+  host.commands.registerCommand.mockImplementation((id, handler) => {
+    handlers.set(id, handler);
+    return { dispose: () => handlers.delete(id) };
+  });
   const api = startMonitoring(subscriptions);
   return {
     api,
-    command,
+    handlers,
     dispose: () => subscriptions.forEach((d) => d.dispose()),
   };
 }
@@ -32,12 +36,12 @@ it("activates on startup and owns the declared command until disposal", () => {
     manifest.contributes.commands[0].command,
     expect.any(Function),
   );
-  host.commands.registerCommand.mock.calls.at(-1)![1]();
+  void session.handlers.get("waitingRoom.hello")!();
   expect(host.window.showInformationMessage).toHaveBeenCalledWith(
     "Hello from Waiting Room!",
   );
   session.dispose();
-  expect(session.command.dispose).toHaveBeenCalledOnce();
+  expect(session.handlers.size).toBe(0);
 });
 
 function event() {
@@ -163,4 +167,144 @@ it("ignores low-confidence buffer reconstructions that can mirror process tasks"
   processEnd.fire(task, 0);
   expect(api.getRuns()).toMatchObject([{ source: "task", state: "done" }]);
   dispose();
+});
+
+it("silences this session without interfering with executions or replaying skipped events", async () => {
+  const { api, handlers, dispose } = start();
+  const disable = handlers.get("waitingRoom.disableSession")!;
+  const enable = handlers.get("waitingRoom.enableSession")!;
+  const hello = handlers.get("waitingRoom.hello")!;
+  const active = { terminate: vi.fn() };
+  const skippedTask = {},
+    skippedShell = {};
+  host.window.showInformationMessage.mockClear();
+  try {
+    taskStart.fire(active);
+    const [before] = api.getRuns();
+    await disable();
+    await disable();
+    expect(api.sessionEnabled).toBe(false);
+    expect(host.commands.executeCommand).toHaveBeenLastCalledWith(
+      "setContext",
+      "waitingRoom.disabled",
+      true,
+    );
+    expect(api.getRuns()).toEqual([before]);
+    await hello();
+    taskStart.fire(skippedTask);
+    shellStart.fire(skippedShell);
+    shellEnd.fire({}, 1);
+    processEnd.fire(active, 0);
+    expect(active.terminate).not.toHaveBeenCalled();
+    expect(api.getRuns()).toMatchObject([
+      { runId: before.runId, state: "done" },
+    ]);
+    await enable();
+    await enable();
+    expect(api.sessionEnabled).toBe(true);
+    expect(host.commands.executeCommand).toHaveBeenLastCalledWith(
+      "setContext",
+      "waitingRoom.disabled",
+      false,
+    );
+    processStart.fire(skippedTask);
+    taskEnd.fire(skippedTask);
+    shellEnd.fire(skippedShell, 0);
+    expect(api.getRuns()).toHaveLength(1);
+    expect(host.window.showInformationMessage).not.toHaveBeenCalled();
+    shellStart.fire({});
+    expect(api.getRuns()).toHaveLength(2);
+    await hello();
+    expect(host.window.showInformationMessage).toHaveBeenCalledOnce();
+    await disable();
+  } finally {
+    dispose();
+  }
+  const next = start();
+  expect(next.api.sessionEnabled).toBe(true);
+  next.dispose();
+});
+
+it.each([
+  ["psql private", false],
+  ["cmd.exe", false],
+  ["zsh", false],
+  ["fish", false],
+  ["vi private", false],
+  ["npx vite", false],
+  ["vite preview", false],
+  ["npm test -- --watch", false],
+  ["npm run build:watch", false],
+  ["npm run private:watch", false],
+  ["tsc --watch", false],
+  ["npm run build", true],
+  ["vite build", true],
+  ["npx vite build", true],
+  ["npm test -- --watch=false", true],
+] as const)(
+  "classifies %s before the 15-second policy check",
+  (value, eligible) => {
+    const { api, dispose } = start();
+    try {
+      shellStart.fire({ commandLine: { value } });
+      const [run] = api.getRuns();
+      expect(
+        isEligibleForRecommendation(run, run.startedAt! + 15000, api),
+      ).toBe(eligible);
+      expect(JSON.stringify(run)).not.toContain("private");
+    } finally {
+      dispose();
+    }
+  },
+);
+
+it("keeps palette controls usable after rejected updates and rapid changes", async () => {
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  const { api, handlers, dispose } = start();
+  const disable = handlers.get("waitingRoom.disableSession")!;
+  const enable = handlers.get("waitingRoom.enableSession")!;
+  try {
+    host.commands.executeCommand.mockRejectedValueOnce(new Error("private"));
+    await disable();
+    expect(api.sessionEnabled).toBe(true);
+    await disable();
+    host.commands.executeCommand.mockRejectedValueOnce(new Error("private"));
+    await enable();
+    expect(api.sessionEnabled).toBe(false);
+    await Promise.all([enable(), disable(), enable()]);
+    expect(api.sessionEnabled).toBe(true);
+    expect(host.commands.executeCommand).toHaveBeenLastCalledWith(
+      "setContext",
+      "waitingRoom.disabled",
+      false,
+    );
+    expect(JSON.stringify(warn.mock.calls)).not.toContain("private");
+  } finally {
+    dispose();
+    warn.mockRestore();
+  }
+});
+
+it("still registers tasks if a partial terminal subscription throws on disposal", () => {
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  const window = host.window as typeof host.window & {
+    onDidStartTerminalShellExecution: typeof shellStart.subscribe;
+    onDidEndTerminalShellExecution: typeof shellEnd.subscribe;
+  };
+  const fail = () => {
+    throw new Error("private");
+  };
+  try {
+    window.onDidStartTerminalShellExecution = () => ({ dispose: fail });
+    window.onDidEndTerminalShellExecution = fail;
+    const { api, dispose } = start();
+    processEnd.fire({}, 0);
+    expect(api.getRuns()).toMatchObject([{ source: "task", state: "done" }]);
+    expect(JSON.stringify(warn.mock.calls)).not.toContain("private");
+    dispose();
+  } finally {
+    window.onDidStartTerminalShellExecution = shellStart.subscribe;
+    window.onDidEndTerminalShellExecution = shellEnd.subscribe;
+    warn.mockRestore();
+  }
 });

@@ -19,6 +19,12 @@ export async function run() {
   const session: ReturnType<typeof startMonitoring> =
     await extension.activate();
   assert((await vscode.commands.getCommands()).includes("waitingRoom.hello"));
+  await vscode.commands.executeCommand("waitingRoom.disableSession");
+  assert.equal(session.sessionEnabled, false);
+  await exerciseHost();
+  assert.deepEqual(session.getRuns(), []);
+  await vscode.commands.executeCommand("waitingRoom.enableSession");
+  assert.equal(session.sessionEnabled, true);
   await exerciseHost();
   const outcomes = session
     .getRuns()

@@ -137,6 +137,41 @@
       "event": "agentStop",
       "session": "session-4",
       "state": "unknown"
+    },
+    {
+      "surface": "claude-panel",
+      "source": "claude",
+      "event": "UserPromptSubmit",
+      "session": "session-5",
+      "state": "running"
+    },
+    {
+      "surface": "claude-panel",
+      "source": "claude",
+      "event": "PermissionRequest",
+      "session": "session-5",
+      "state": "needs_you"
+    },
+    {
+      "surface": "claude-panel",
+      "source": "claude",
+      "event": "Notification",
+      "session": "session-5",
+      "state": "needs_you"
+    },
+    {
+      "surface": "claude-panel",
+      "source": "claude",
+      "event": "UserPromptSubmit",
+      "session": "session-5",
+      "state": "running"
+    },
+    {
+      "surface": "claude-panel",
+      "source": "claude",
+      "event": "Stop",
+      "session": "session-5",
+      "state": "unknown"
     }
   ]
 }

@@ -1,9 +1,15 @@
 import { randomUUID } from "node:crypto";
 import { parseWaitingEvent, type RunManager } from "../../core";
 
+export type Session = { readonly sessionEnabled: boolean };
+
 // Keep identity after the first end so late starts and duplicate ends stay inert.
 // Weak keys let the host release executions without retaining command details.
-export function lifecycle(source: "terminal" | "task", runs: RunManager) {
+export function lifecycle(
+  source: "terminal" | "task",
+  runs: RunManager,
+  session: Session,
+) {
   const ids = new WeakMap<object, string | null>();
   function record(
     execution: object,
@@ -14,6 +20,12 @@ export function lifecycle(source: "terminal" | "task", runs: RunManager) {
     if (!execution || typeof execution !== "object") return;
     const previous = ids.get(execution);
     if (previous === null || (!finished && previous !== undefined)) return;
+    // Remember skipped identities so a later process start or end cannot
+    // resurrect them after re-enabling. Already tracked runs can still close.
+    if (previous === undefined && !session.sessionEnabled) {
+      ids.set(execution, null);
+      return;
+    }
     const runId = previous ?? randomUUID();
     const exitCode = Number.isSafeInteger(code) ? code : undefined;
     const state = !finished
