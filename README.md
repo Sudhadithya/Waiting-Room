@@ -23,7 +23,7 @@
 You start the test suite, switch tabs, and forget what you wanted to check. Waiting Room is a local-first VS Code extension we're building to bring you back to that exact question when the results arrive.
 
 > [!NOTE]
-> **Available today** — The development build tracks supported terminal commands and tasks in memory after startup. **Waiting Room: Hello** checks that the extension is active. See the [IDE adapter checks and limitations](docs/maintainers/EPIC_3_IDE.md). Use **Waiting Room: Disable for This Session** to pause monitoring, then **Waiting Room: Enable for This Session** to resume. Reloading the window starts a new enabled session. Activities and notifications are still on the [roadmap](docs/maintainers/IMPLEMENTATION_BACKLOG.md).
+> **Available today** — The development build tracks supported terminal commands and tasks in memory after startup. The Waiting Room sidebar shows the current run, a recommendation after 15 seconds, activity entry, and return state. A passive status bar reflects idle, running, needs-you, and completed state. Native IDE notifications offer a return action after a run finishes or needs you. **Waiting Room: Hello** checks that the extension is active. See the [IDE adapter checks and limitations](docs/maintainers/EPIC_3_IDE.md). Use **Waiting Room: Disable for This Session** to pause monitoring, then **Waiting Room: Enable for This Session** to resume. Reloading the window starts a new enabled session. Full activity screens are still on the [roadmap](docs/maintainers/IMPLEMENTATION_BACKLOG.md).
 
 ## Quick start
 
@@ -37,6 +37,7 @@ npm run build
 1. Open the repository in VS Code and press **F5** to launch the Extension Development Host.
 2. In the new window, open the Command Palette with **Ctrl+Shift+P** or **⇧⌘P**.
 3. Run **Waiting Room: Hello**. You should see **Hello from Waiting Room!**
+4. Run **Waiting Room: Open Sidebar**. Starting an activity is always a user action.
 
 ## A minute in the Waiting Room
 

@@ -20,6 +20,17 @@ const host = vi.hoisted(() => {
       showErrorMessage: vi.fn(),
       createOutputChannel: vi.fn(),
       showInformationMessage: vi.fn(),
+      showWarningMessage: vi.fn(),
+      registerWebviewViewProvider: vi.fn(() => ({ dispose: vi.fn() })),
+      createStatusBarItem: vi.fn(() => ({
+        text: "",
+        tooltip: "",
+        command: undefined,
+        name: "",
+        show: vi.fn(),
+        hide: vi.fn(),
+        dispose: vi.fn(),
+      })),
     },
   };
 });
@@ -29,9 +40,22 @@ vi.mock("vscode", () => ({
   window: host.window,
   Uri: { parse: (url: string) => url },
   ViewColumn: { Beside: 2 },
+  StatusBarAlignment: { Left: 1, Right: 2 },
   env: { appName: "test" },
   version: "test",
 }));
+
+function activateWithState() {
+  const subscriptions: ExtensionContext["subscriptions"] = [];
+  activate({
+    subscriptions,
+    workspaceState: {
+      get: () => undefined,
+      update: async () => undefined,
+    },
+  } as unknown as ExtensionContext);
+  return subscriptions;
+}
 
 it("registers, invokes and disposes Hello independently of other commands", () => {
   const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -43,8 +67,7 @@ it("registers, invokes and disposes Hello independently of other commands", () =
   );
 
   host.commands.registerCommand("other.command", vi.fn());
-  const subscriptions: ExtensionContext["subscriptions"] = [];
-  activate({ subscriptions } as ExtensionContext);
+  const subscriptions = activateWithState();
   expect(warn).toHaveBeenCalledWith(
     "Waiting Room: Terminal monitoring unavailable.",
   );
@@ -53,7 +76,12 @@ it("registers, invokes and disposes Hello independently of other commands", () =
   );
   warn.mockRestore();
 
-  expect(subscriptions).toHaveLength(manifest.contributes.commands.length + 1);
+  expect(subscriptions).toHaveLength(manifest.contributes.commands.length + 3);
+  expect(host.window.registerWebviewViewProvider).toHaveBeenCalledWith(
+    "waitingRoom.sidebar",
+    expect.any(Object),
+  );
+  expect(host.window.createStatusBarItem).toHaveBeenCalledOnce();
   for (const { command } of manifest.contributes.commands) {
     expect(host.handlers.get(command)).toEqual(expect.any(Function));
   }
@@ -77,11 +105,11 @@ it("keeps Hello and the webview available if Instagram setup fails", () => {
   host.window.createOutputChannel.mockImplementationOnce(() => {
     throw new Error("Unavailable");
   });
-  const subscriptions: ExtensionContext["subscriptions"] = [];
+  const subscriptions = activateWithState();
   try {
-    activate({ subscriptions } as ExtensionContext);
     expect(host.handlers.has("waitingRoom.hello")).toBe(true);
     expect(host.handlers.has("waitingRoom.spike.webview")).toBe(true);
+    expect(host.handlers.has("waitingRoom.openSidebar")).toBe(true);
     expect(warn).toHaveBeenCalledWith(
       "Waiting Room: Instagram spike unavailable.",
     );
@@ -93,11 +121,10 @@ it("keeps Hello and the webview available if Instagram setup fails", () => {
 
 it("suppresses new spike prompts and ignores input returned after disabling", async () => {
   const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-  const subscriptions: ExtensionContext["subscriptions"] = [];
   host.window.createOutputChannel.mockReturnValueOnce({ dispose: vi.fn() });
   host.window.showInputBox.mockResolvedValueOnce("invalid");
+  const subscriptions = activateWithState();
   try {
-    activate({ subscriptions } as ExtensionContext);
     const prompt = host.handlers.get("waitingRoom.spike.openInstagramUrl")!;
     prompt();
     host.handlers.get("waitingRoom.disableSession")!();
@@ -113,9 +140,9 @@ it("suppresses new spike prompts and ignores input returned after disabling", as
 
 it("keeps URLs and rejected host calls out of diagnostics", async () => {
   const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-  const subscriptions: ExtensionContext["subscriptions"] = [];
   const output = { dispose: vi.fn(), appendLine: vi.fn() };
   host.window.createOutputChannel.mockReturnValueOnce(output);
+  const subscriptions = activateWithState();
   host.window.showInputBox.mockResolvedValueOnce(
     "https://instagram.com/reel/private/?token=private",
   );
@@ -124,7 +151,6 @@ it("keeps URLs and rejected host calls out of diagnostics", async () => {
     .mockRejectedValueOnce(new Error("private"));
   host.commands.executeCommand.mockRejectedValueOnce(new Error("private"));
   try {
-    activate({ subscriptions } as ExtensionContext);
     await host.handlers.get("waitingRoom.spike.openInstagramUrl")!();
     expect(output.appendLine).toHaveBeenCalledWith("ok=false");
     expect(host.window.showErrorMessage).toHaveBeenCalledOnce();

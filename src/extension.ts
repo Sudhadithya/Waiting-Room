@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import { RunManager } from "./core";
+import { DurationEstimator, RunManager, type WaitingEvent } from "./core";
 import type { Session } from "./integrations/vscode/executions";
 import { terminal } from "./integrations/vscode/terminal";
 import { tasks } from "./integrations/vscode/tasks";
@@ -10,11 +10,76 @@ import {
   launchInstagramInEditorTab,
   probeBrowserCommands,
 } from "./integrations/vscode/instagram-browser-launcher";
+import { ActivityManager } from "./activities/manager";
+import { WaitingRoomNotifications } from "./ui/notifications/presenter";
+import {
+  SIDEBAR_VIEW_ID,
+  WaitingRoomSidebarProvider,
+} from "./ui/sidebar/provider";
+import { WaitingRoomStatusBar } from "./ui/status-bar/presenter";
 import { SpikeWebviewPanel } from "./ui/webview/spike-panel";
 
 export function activate(context: vscode.ExtensionContext): void {
   const { subscriptions } = context;
-  const session = startMonitoring(subscriptions);
+  const estimator = new DurationEstimator();
+  let sidebar: WaitingRoomSidebarProvider | undefined;
+  let statusBar: WaitingRoomStatusBar | undefined;
+  const notifications = new WaitingRoomNotifications();
+  const sessionRef: {
+    current?: ReturnType<typeof startMonitoring>;
+  } = {};
+  const session = startMonitoring(subscriptions, (runs) => {
+    for (const run of runs.getRuns()) {
+      if (run.state === "done") {
+        estimator.recordObservation(run);
+      }
+    }
+    void sidebar?.refresh();
+    const current = sessionRef.current;
+    if (!current) {
+      return;
+    }
+    try {
+      statusBar?.refresh(runs.getRuns(), current.sessionEnabled);
+    } catch {
+      console.warn("Waiting Room: status bar update unavailable.");
+    }
+    void notifications
+      .refresh(runs.getRuns(), current.sessionEnabled)
+      .catch(() => {
+        console.warn("Waiting Room: notification unavailable.");
+      });
+  });
+  sessionRef.current = session;
+
+  register(subscriptions, "Waiting Room sidebar", (owned) => {
+    const activityManager = new ActivityManager(context.workspaceState);
+    sidebar = new WaitingRoomSidebarProvider(activityManager, () => ({
+      runs: session.getRuns(),
+      now: Date.now(),
+      sessionEnabled: session.sessionEnabled,
+      estimate: (run, now) =>
+        estimator.estimate(
+          run.workspaceId,
+          run.key,
+          run.startedAt === undefined ? 0 : Math.max(0, now - run.startedAt),
+        ),
+    }));
+    owned.push(
+      vscode.window.registerWebviewViewProvider(SIDEBAR_VIEW_ID, sidebar),
+    );
+    owned.push(
+      vscode.commands.registerCommand("waitingRoom.openSidebar", () => {
+        void vscode.commands.executeCommand(`${SIDEBAR_VIEW_ID}.focus`);
+      }),
+    );
+  });
+
+  register(subscriptions, "Status bar", (owned) => {
+    statusBar = new WaitingRoomStatusBar();
+    statusBar.refresh(session.getRuns(), session.sessionEnabled);
+    owned.push(statusBar);
+  });
 
   register(subscriptions, "Webview spike", (owned) => {
     const spikePanel = new SpikeWebviewPanel(context);
@@ -90,8 +155,19 @@ function register(
   }
 }
 
-export function startMonitoring(subscriptions: vscode.Disposable[]) {
+export function startMonitoring(
+  subscriptions: vscode.Disposable[],
+  onChange?: (runs: RunManager) => void,
+) {
   const runs = new RunManager();
+  const apply = runs.apply.bind(runs);
+  runs.apply = (event: WaitingEvent) => {
+    const result = apply(event);
+    if (result) {
+      onChange?.(runs);
+    }
+    return result;
+  };
   let enabled = true;
   const session = {
     get sessionEnabled() {
@@ -123,6 +199,7 @@ export function startMonitoring(subscriptions: vscode.Disposable[]) {
         !value,
       );
       enabled = value;
+      onChange?.(runs);
     } catch {
       enabled = previous;
       console.warn("Waiting Room: command palette state unavailable.");
