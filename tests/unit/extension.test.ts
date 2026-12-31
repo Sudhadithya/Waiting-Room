@@ -20,7 +20,17 @@ const host = vi.hoisted(() => {
       showErrorMessage: vi.fn(),
       createOutputChannel: vi.fn(),
       showInformationMessage: vi.fn(),
+      showWarningMessage: vi.fn(),
       registerWebviewViewProvider: vi.fn(() => ({ dispose: vi.fn() })),
+      createStatusBarItem: vi.fn(() => ({
+        text: "",
+        tooltip: "",
+        command: undefined,
+        name: "",
+        show: vi.fn(),
+        hide: vi.fn(),
+        dispose: vi.fn(),
+      })),
     },
   };
 });
@@ -30,6 +40,7 @@ vi.mock("vscode", () => ({
   window: host.window,
   Uri: { parse: (url: string) => url },
   ViewColumn: { Beside: 2 },
+  StatusBarAlignment: { Left: 1, Right: 2 },
   env: { appName: "test" },
   version: "test",
 }));
@@ -65,11 +76,12 @@ it("registers, invokes and disposes Hello independently of other commands", () =
   );
   warn.mockRestore();
 
-  expect(subscriptions).toHaveLength(manifest.contributes.commands.length + 2);
+  expect(subscriptions).toHaveLength(manifest.contributes.commands.length + 3);
   expect(host.window.registerWebviewViewProvider).toHaveBeenCalledWith(
     "waitingRoom.sidebar",
     expect.any(Object),
   );
+  expect(host.window.createStatusBarItem).toHaveBeenCalledOnce();
   for (const { command } of manifest.contributes.commands) {
     expect(host.handlers.get(command)).toEqual(expect.any(Function));
   }

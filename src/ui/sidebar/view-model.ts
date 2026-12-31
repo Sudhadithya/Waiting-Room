@@ -76,7 +76,7 @@ export function createWaitingRoomViewModel(
   };
 }
 
-function selectPrimaryRun(runs: readonly Run[]): Run | undefined {
+export function selectPrimaryRun(runs: readonly Run[]): Run | undefined {
   return [...runs].sort((left, right) => {
     const rank = (run: Run) =>
       run.state === "needs_you" ? 0 : run.state === "running" ? 1 : 2;

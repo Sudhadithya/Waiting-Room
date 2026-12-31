@@ -11,16 +11,23 @@ import {
   probeBrowserCommands,
 } from "./integrations/vscode/instagram-browser-launcher";
 import { ActivityManager } from "./activities/manager";
+import { WaitingRoomNotifications } from "./ui/notifications/presenter";
 import {
   SIDEBAR_VIEW_ID,
   WaitingRoomSidebarProvider,
 } from "./ui/sidebar/provider";
+import { WaitingRoomStatusBar } from "./ui/status-bar/presenter";
 import { SpikeWebviewPanel } from "./ui/webview/spike-panel";
 
 export function activate(context: vscode.ExtensionContext): void {
   const { subscriptions } = context;
   const estimator = new DurationEstimator();
   let sidebar: WaitingRoomSidebarProvider | undefined;
+  let statusBar: WaitingRoomStatusBar | undefined;
+  const notifications = new WaitingRoomNotifications();
+  const sessionRef: {
+    current?: ReturnType<typeof startMonitoring>;
+  } = {};
   const session = startMonitoring(subscriptions, (runs) => {
     for (const run of runs.getRuns()) {
       if (run.state === "done") {
@@ -28,7 +35,22 @@ export function activate(context: vscode.ExtensionContext): void {
       }
     }
     void sidebar?.refresh();
+    const current = sessionRef.current;
+    if (!current) {
+      return;
+    }
+    try {
+      statusBar?.refresh(runs.getRuns(), current.sessionEnabled);
+    } catch {
+      console.warn("Waiting Room: status bar update unavailable.");
+    }
+    void notifications
+      .refresh(runs.getRuns(), current.sessionEnabled)
+      .catch(() => {
+        console.warn("Waiting Room: notification unavailable.");
+      });
   });
+  sessionRef.current = session;
 
   register(subscriptions, "Waiting Room sidebar", (owned) => {
     const activityManager = new ActivityManager(context.workspaceState);
@@ -51,6 +73,12 @@ export function activate(context: vscode.ExtensionContext): void {
         void vscode.commands.executeCommand(`${SIDEBAR_VIEW_ID}.focus`);
       }),
     );
+  });
+
+  register(subscriptions, "Status bar", (owned) => {
+    statusBar = new WaitingRoomStatusBar();
+    statusBar.refresh(session.getRuns(), session.sessionEnabled);
+    owned.push(statusBar);
   });
 
   register(subscriptions, "Webview spike", (owned) => {

@@ -88,7 +88,7 @@ Priority:
 
 ## Epic 3 — IDE shell and UI
 
-WR-030 through WR-032 have merged. WR-033 is implemented and awaiting review. See [IDE adapter verification](EPIC_3_IDE.md).
+WR-030 through WR-033 have merged. WR-034 through WR-037 are implemented on the Epic 3 UI branch. See [IDE adapter verification](EPIC_3_IDE.md). The [Webview message contract](../contracts/WEBVIEW_CONTRACT.md) remains a draft until both owners approve it.
 
 - [x] **WR-030 — Implement extension activation and command registration**<br>
   **Owner:** Sudhadithya · **Priority:** P0<br>
@@ -102,23 +102,23 @@ WR-030 through WR-032 have merged. WR-033 is implemented and awaiting review. Se
   **Owner:** Sudhadithya · **Priority:** P0<br>
   **Acceptance:** Normalized task events emitted where process lifecycle is available.
 
-- [ ] **WR-033 — Implement session-level enable/disable**<br>
+- [x] **WR-033 — Implement session-level enable/disable**<br>
   **Owner:** Sudhadithya + Harshith · **Priority:** P0<br>
   **Acceptance:** Disabled session creates no new prompts/Waiting Room alerts; active executions remain untouched; state persists as specified.
 
-- [ ] **WR-034 — Implement status bar state**<br>
+- [x] **WR-034 — Implement status bar state**<br>
   **Owner:** Harshith · **Priority:** P1<br>
   **Acceptance:** Passive state indicator; no focus stealing; reflects active/needs-you/completed state.
 
-- [ ] **WR-035 — Implement Waiting Room sidebar**<br>
+- [x] **WR-035 — Implement Waiting Room sidebar**<br>
   **Owner:** Harshith · **Priority:** P0<br>
   **Acceptance:** Sidebar renders run summary, recommendation, activity entry, and return state from extension-provided view model.
 
-- [ ] **WR-036 — Implement typed Webview message bridge**<br>
+- [x] **WR-036 — Implement typed Webview message bridge**<br>
   **Owner:** Harshith · **Priority:** P0<br>
   **Acceptance:** Validated message types; reject unknown/malformed messages; no direct Webview persistence writes.
 
-- [ ] **WR-037 — Implement notification intents and native IDE notifications**<br>
+- [x] **WR-037 — Implement notification intents and native IDE notifications**<br>
   **Owner:** Sudhadithya + Harshith · **Priority:** P1<br>
   **Acceptance:** Completion/failed/needs-you notifications; deduped; action routes correctly; no focus steal.
 
