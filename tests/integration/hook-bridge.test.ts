@@ -1,10 +1,14 @@
 import { expect, it } from "vitest";
 import type { WaitingEvent } from "../../src/core";
+import { RunManager } from "../../src/core";
 import {
   type HookDestination,
   openHookBridge,
   sendHookEvent,
 } from "../../src/integrations/agents/bridge";
+import { forwardClaudeHook } from "../../src/integrations/agents/claude/adapter";
+import { forwardCodexHook } from "../../src/integrations/agents/codex/adapter";
+import { copilotAdapter } from "../../src/integrations/agents/copilot/adapter";
 import { createConnection } from "node:net";
 import { once } from "node:events";
 
@@ -60,6 +64,78 @@ it("keeps concurrent runs in separate IDE window managers", async ({
   ]);
   expect(firstRuns).toEqual([firstEvent]);
   expect(secondRuns).toEqual([secondEvent]);
+});
+
+it("keeps concurrent Claude, Codex, and Copilot runs in their owning windows", async ({
+  onTestFinished,
+}) => {
+  const firstRuns = new RunManager();
+  const secondRuns = new RunManager();
+  const first = await openHookBridge((event) => firstRuns.apply(event));
+  onTestFinished(first.dispose);
+  const second = await openHookBridge((event) => secondRuns.apply(event));
+  onTestFinished(second.dispose);
+  const firstCopilot = copilotAdapter();
+  const secondCopilot = copilotAdapter();
+  const timestamp = Date.now();
+  const claude = (hook_event_name: string) =>
+    Buffer.from(
+      JSON.stringify({
+        hook_event_name,
+        session_id: "claude-session",
+        prompt_id: "claude-turn",
+      }),
+    );
+  const codex = (hook_event_name: string) =>
+    Buffer.from(
+      JSON.stringify({
+        hook_event_name,
+        session_id: "codex-session",
+        turn_id: "codex-turn",
+      }),
+    );
+  const copilot = (sessionId: string, stopReason?: string) =>
+    Buffer.from(JSON.stringify({ sessionId, timestamp, stopReason }));
+
+  const starts = await Promise.all([
+    forwardClaudeHook(first.destination, claude("UserPromptSubmit")),
+    forwardCodexHook(second.destination, codex("UserPromptSubmit")),
+    firstCopilot(first.destination, "userPromptSubmitted", copilot("first")),
+    secondCopilot(second.destination, "userPromptSubmitted", copilot("second")),
+  ]);
+  const stops = await Promise.all([
+    firstCopilot(first.destination, "agentStop", copilot("first", "end_turn")),
+    secondCopilot(
+      second.destination,
+      "agentStop",
+      copilot("second", "end_turn"),
+    ),
+  ]);
+
+  expect(starts).toEqual([true, true, true, true]);
+  expect(stops).toEqual([true, true]);
+  expect(firstRuns.getRuns()).toHaveLength(2);
+  expect(
+    firstRuns.getRuns().map(({ source, state }) => ({ source, state })),
+  ).toEqual(
+    expect.arrayContaining([
+      { source: "claude", state: "running" },
+      { source: "copilot", state: "done" },
+    ]),
+  );
+  expect(secondRuns.getRuns()).toHaveLength(2);
+  expect(
+    secondRuns.getRuns().map(({ source, state }) => ({ source, state })),
+  ).toEqual(
+    expect.arrayContaining([
+      { source: "codex", state: "running" },
+      { source: "copilot", state: "done" },
+    ]),
+  );
+  const firstRunIds = new Set(firstRuns.getRuns().map((run) => run.runId));
+  expect(secondRuns.getRuns().some((run) => firstRunIds.has(run.runId))).toBe(
+    false,
+  );
 });
 
 function frame(destination: HookDestination, event: unknown = start()) {

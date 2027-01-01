@@ -92,6 +92,39 @@ it("pairs native Copilot turns without retaining prompt or session data", async 
   ]);
   expect(JSON.stringify(host.events)).not.toContain("private");
 });
+
+it("marks only an explicitly normal root turn stop as done", async ({
+  onTestFinished,
+}) => {
+  const host = await listen();
+  onTestFinished(host.dispose);
+  const sendStop = (offset: number, stopReason?: string) =>
+    host.forward(
+      host.destination,
+      stop,
+      Buffer.from(
+        JSON.stringify({
+          sessionId: "private-a",
+          timestamp: host.now + offset,
+          stopReason,
+        }),
+      ),
+    );
+
+  await host.send(start, 0);
+  await sendStop(1, "end_turn");
+  await host.send(start, 2);
+  await sendStop(3, "error");
+  await host.send(start, 4);
+  await sendStop(5);
+
+  expect(host.runs.getRuns()).toMatchObject([
+    { state: "done" },
+    { state: "unknown" },
+    { state: "unknown" },
+  ]);
+});
+
 it("ignores invalid inputs, unsupported hook names and stale or replayed signals", async ({
   onTestFinished,
 }) => {

@@ -175,12 +175,12 @@ WR-030 through WR-033 have merged. WR-034 through WR-037 are implemented on the 
 
 - [ ] **WR-053 — Implement Copilot adapter**<br>
   **Owner:** Sudhadithya · **Priority:** P1<br>
-  **Status:** Preview mapping, subagent correlation and the same-window connector API are implemented locally. Native panel routing cannot select an IDE window through the current public API. See [support limits](EPIC_5_AGENTS.md#wr-053-copilot-adapter-preview).<br>
+  **Status:** Preview mapping, explicit normal-stop handling, subagent correlation and the same-window connector API are implemented and tested locally. Native panel routing cannot select an IDE window through the current public API. See [support limits](EPIC_5_AGENTS.md#wr-053-copilot-adapter-preview).<br>
   **Acceptance:** Supported hooks mapped; capability detection and graceful unsupported mode; preview caveats documented.
 
 - [ ] **WR-054 — Implement multi-agent/run correlation**<br>
   **Owner:** Sudhadithya · **Priority:** P1<br>
-  **Status:** Window-local bridge isolation and concurrent Copilot subagent correlation are tested locally. Full native multi-window acceptance remains open because native hooks provide no window identity.<br>
+  **Status:** Concurrent Claude, Codex and Copilot adapter events are tested across two isolated local bridges, and concurrent Copilot subagent correlation is tested. Native Copilot panel routing remains unavailable because native hooks provide no window identity.<br>
   **Acceptance:** Multiple concurrent agents and IDE windows do not cross-associate events in test scenarios.
 
 ## Epic 6 — Quality, beta and release

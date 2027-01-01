@@ -93,7 +93,11 @@ export function copilotAdapter() {
       runId: tracking ? runId : undefined,
     });
     if (!runId) return false;
-    const state = tracking ? "running" : "unknown";
+    const state = tracking
+      ? "running"
+      : name === "agentStop" && input.stopReason === "end_turn"
+        ? "done"
+        : "unknown";
     return sendHookEvent(destination, {
       version: 1,
       source: "copilot",
