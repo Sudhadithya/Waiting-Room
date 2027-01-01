@@ -120,7 +120,7 @@ it("keeps concurrent Claude, Codex, and Copilot runs in their owning windows", a
   ).toEqual(
     expect.arrayContaining([
       { source: "claude", state: "running" },
-      { source: "copilot", state: "done" },
+      { source: "copilot", state: "unknown" },
     ]),
   );
   expect(secondRuns.getRuns()).toHaveLength(2);
@@ -129,7 +129,7 @@ it("keeps concurrent Claude, Codex, and Copilot runs in their owning windows", a
   ).toEqual(
     expect.arrayContaining([
       { source: "codex", state: "running" },
-      { source: "copilot", state: "done" },
+      { source: "copilot", state: "unknown" },
     ]),
   );
   const firstRunIds = new Set(firstRuns.getRuns().map((run) => run.runId));

@@ -36,7 +36,7 @@ export function copilotAdapter() {
     )
       return false;
     if (name === "subagentStart" || name === "subagentStop") {
-      const { transcriptPath, stopReason } = input;
+      const { transcriptPath } = input;
       if (
         typeof transcriptPath !== "string" ||
         !transcriptPath.trim() ||
@@ -49,12 +49,7 @@ export function copilotAdapter() {
         createHash("sha256")
           .update(JSON.stringify([sessionId, transcriptPath]))
           .digest("hex");
-      const state =
-        name === "subagentStart"
-          ? "running"
-          : stopReason === "end_turn"
-            ? "done"
-            : "unknown";
+      const state = name === "subagentStart" ? "running" : "unknown";
       return sendHookEvent(destination, {
         version: 1,
         source: "copilot",
@@ -93,11 +88,7 @@ export function copilotAdapter() {
       runId: tracking ? runId : undefined,
     });
     if (!runId) return false;
-    const state = tracking
-      ? "running"
-      : name === "agentStop" && input.stopReason === "end_turn"
-        ? "done"
-        : "unknown";
+    const state = tracking ? "running" : "unknown";
     return sendHookEvent(destination, {
       version: 1,
       source: "copilot",

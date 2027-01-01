@@ -61,8 +61,8 @@ it("tracks concurrent subagents by opaque run IDs", async ({
   await sendSubagent("subagentStop", 3, "C:/private/two.jsonl");
   await sendSubagent("subagentStop", 4, "C:/private/one.jsonl");
   expect(h.runs.getRuns()).toMatchObject([
-    { source: "copilot", state: "done" },
-    { source: "copilot", state: "done" },
+    { source: "copilot", state: "unknown" },
+    { source: "copilot", state: "unknown" },
   ]);
   expect(h.runs.getRuns()[0].runId).not.toBe(h.runs.getRuns()[1].runId);
   expect(new Set(h.events.map((event) => event.eventId)).size).toBe(
@@ -93,7 +93,7 @@ it("pairs native Copilot turns without retaining prompt or session data", async 
   expect(JSON.stringify(host.events)).not.toContain("private");
 });
 
-it("marks only an explicitly normal root turn stop as done", async ({
+it("keeps root turn stops unknown without a final outcome signal", async ({
   onTestFinished,
 }) => {
   const host = await listen();
@@ -119,7 +119,7 @@ it("marks only an explicitly normal root turn stop as done", async ({
   await sendStop(5);
 
   expect(host.runs.getRuns()).toMatchObject([
-    { state: "done" },
+    { state: "unknown" },
     { state: "unknown" },
     { state: "unknown" },
   ]);
