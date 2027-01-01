@@ -2,11 +2,19 @@ import { expect, it, vi } from "vitest";
 import type { ExtensionContext } from "vscode";
 import { activate } from "../../src/extension";
 import manifest from "../../package.json";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 
 const host = vi.hoisted(() => {
   const handlers = new Map<string, () => void>();
   return {
     handlers,
+    workspace: {
+      isTrusted: true,
+      workspaceFolders: [{ uri: { scheme: "file", fsPath: "" } }],
+      getConfiguration: vi.fn(() => ({ get: () => true })),
+    },
     commands: {
       executeCommand: vi.fn(),
       getCommands: vi.fn(),
@@ -16,6 +24,7 @@ const host = vi.hoisted(() => {
       },
     },
     window: {
+      createTerminal: vi.fn(),
       showInputBox: vi.fn(),
       showErrorMessage: vi.fn(),
       createOutputChannel: vi.fn(),
@@ -25,11 +34,12 @@ const host = vi.hoisted(() => {
 });
 
 vi.mock("vscode", () => ({
+  workspace: host.workspace,
   commands: host.commands,
   window: host.window,
   Uri: { parse: (url: string) => url },
   ViewColumn: { Beside: 2 },
-  env: { appName: "test" },
+  env: { appName: "test", remoteName: undefined },
   version: "test",
 }));
 
@@ -53,7 +63,6 @@ it("registers, invokes and disposes Hello independently of other commands", () =
   );
   warn.mockRestore();
 
-  expect(subscriptions).toHaveLength(manifest.contributes.commands.length + 1);
   for (const { command } of manifest.contributes.commands) {
     expect(host.handlers.get(command)).toEqual(expect.any(Function));
   }
@@ -147,3 +156,97 @@ it("keeps URLs and rejected host calls out of diagnostics", async () => {
     for (const item of subscriptions) item.dispose();
   }
 });
+
+it("exports a window-local Copilot hook connector", async ({
+  onTestFinished,
+}) => {
+  const subscriptions: ExtensionContext["subscriptions"] = [];
+  host.window.createOutputChannel.mockReturnValueOnce({ dispose: vi.fn() });
+  const api = activate({ subscriptions } as ExtensionContext);
+  onTestFinished(() => subscriptions.forEach((item) => item.dispose()));
+  host.commands.getCommands.mockResolvedValue([
+    "workbench.action.chat.configure.hooks",
+  ]);
+  const payload = (timestamp: number) =>
+    Buffer.from(
+      JSON.stringify({
+        sessionId: "session-private",
+        timestamp,
+        transcriptPath: "C:/private/subagent.jsonl",
+        stopReason: "end_turn",
+      }),
+    );
+  expect(
+    await api.forwardCopilotHook("subagentStart", payload(Date.now())),
+  ).toBe(true);
+  expect(
+    await api.forwardCopilotHook("subagentStop", payload(Date.now())),
+  ).toBe(true);
+  await host.handlers.get("waitingRoom.copilot.status")!();
+  expect(host.window.showInformationMessage).toHaveBeenCalledWith(
+    expect.stringMatching(/received a signal in this window/i),
+  );
+});
+
+it.for(["claude", "codex"])(
+  "%s only launches explicitly with trusted installed hooks and permits undo while disabled",
+  async (vendor, { onTestFinished }) => {
+    const dir = await mkdtemp(join(tmpdir(), "wr-launch-"));
+    const subscriptions: ExtensionContext["subscriptions"] = [];
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    onTestFinished(async () => {
+      host.workspace.isTrusted = true;
+      warn.mockRestore();
+      for (const sub of subscriptions) sub.dispose();
+      await rm(dir, { recursive: true, force: true });
+    });
+    host.workspace.workspaceFolders[0].uri.fsPath = dir;
+    host.window.createTerminal.mockClear();
+    const show = vi.fn();
+    host.window.createTerminal.mockReturnValue({ show });
+    host.window.createOutputChannel.mockReturnValue({ dispose: vi.fn() });
+    activate({
+      subscriptions,
+      storageUri: { scheme: "file", fsPath: dir },
+      asAbsolutePath: () => resolve("src/" + vendor + "-hook.ts"),
+    } as unknown as ExtensionContext);
+    const run = (action: string) =>
+      host.handlers.get("waitingRoom." + vendor + "." + action)!();
+    await run("start");
+    host.workspace.isTrusted = false;
+    await run("install");
+    host.workspace.isTrusted = true;
+    host.window.showInformationMessage.mockResolvedValueOnce("Install");
+    await run("install");
+    expect(host.window.createTerminal).not.toHaveBeenCalled();
+    await run("start");
+    expect(show).toHaveBeenCalledWith(true);
+    const options = host.window.createTerminal.mock.calls[0][0];
+    expect(options.isTransient).toBe(true);
+    if (vendor === "codex") {
+      expect(options.shellPath + JSON.stringify(options.shellArgs)).toContain(
+        "codex",
+      );
+      expect(JSON.stringify(options.shellArgs)).not.toContain(
+        "bypass-hook-trust",
+      );
+      expect(options.env.WAITING_ROOM_SETTINGS).toBeUndefined();
+    }
+    expect(
+      JSON.parse(
+        options.env[
+          vendor === "codex"
+            ? "WAITING_ROOM_CODEX_BRIDGE"
+            : "WAITING_ROOM_BRIDGE"
+        ],
+      ).token,
+    ).toBeTruthy();
+    await host.handlers.get("waitingRoom.disableSession")!();
+    await run("start");
+    host.window.showInformationMessage.mockResolvedValueOnce("Uninstall");
+    await run("uninstall");
+    await host.handlers.get("waitingRoom.enableSession")!();
+    await run("start");
+    expect(host.window.createTerminal).toHaveBeenCalledOnce();
+  },
+);

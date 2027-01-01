@@ -88,7 +88,7 @@ Priority:
 
 ## Epic 3 — IDE shell and UI
 
-WR-030 through WR-032 have merged. WR-033 is implemented and awaiting review. See [IDE adapter verification](EPIC_3_IDE.md).
+WR-030 through WR-033 have merged. See [IDE adapter verification](EPIC_3_IDE.md).
 
 - [x] **WR-030 — Implement extension activation and command registration**<br>
   **Owner:** Sudhadithya · **Priority:** P0<br>
@@ -102,7 +102,7 @@ WR-030 through WR-032 have merged. WR-033 is implemented and awaiting review. Se
   **Owner:** Sudhadithya · **Priority:** P0<br>
   **Acceptance:** Normalized task events emitted where process lifecycle is available.
 
-- [ ] **WR-033 — Implement session-level enable/disable**<br>
+- [x] **WR-033 — Implement session-level enable/disable**<br>
   **Owner:** Sudhadithya + Harshith · **Priority:** P0<br>
   **Acceptance:** Disabled session creates no new prompts/Waiting Room alerts; active executions remain untouched; state persists as specified.
 
@@ -160,22 +160,27 @@ WR-030 through WR-032 have merged. WR-033 is implemented and awaiting review. Se
 
 - [ ] **WR-050 — Implement hook event bridge**<br>
   **Owner:** Sudhadithya · **Priority:** P0<br>
+  **Status:** Implemented locally, pending review. See [bridge limits and verification](EPIC_5_AGENTS.md).<br>
   **Acceptance:** Safe local event delivery; schema validation; partial writes/malformed data handled; bounded storage.
 
 - [ ] **WR-051 — Implement Claude adapter**<br>
   **Owner:** Sudhadithya · **Priority:** P1<br>
+  **Status:** CLI adapter implemented locally. [Live verification and review pending](EPIC_5_AGENTS.md#wr-051-claude-cli-adapter).<br>
   **Acceptance:** Supported lifecycle and needs-you states mapped with tests; installer shows changes and undo works.
 
 - [ ] **WR-052 — Implement Codex adapter**<br>
   **Owner:** Sudhadithya · **Priority:** P1<br>
+  **Status:** CLI adapter implemented locally. [Live verification and review pending](EPIC_5_AGENTS.md#wr-052-codex-cli-adapter).<br>
   **Acceptance:** Supported lifecycle mapped with tests; installer/undo and version notes.
 
 - [ ] **WR-053 — Implement Copilot adapter**<br>
   **Owner:** Sudhadithya · **Priority:** P1<br>
+  **Status:** Preview mapping, subagent correlation and the same-window connector API are implemented locally. Native panel routing cannot select an IDE window through the current public API. See [support limits](EPIC_5_AGENTS.md#wr-053-copilot-adapter-preview).<br>
   **Acceptance:** Supported hooks mapped; capability detection and graceful unsupported mode; preview caveats documented.
 
 - [ ] **WR-054 — Implement multi-agent/run correlation**<br>
   **Owner:** Sudhadithya · **Priority:** P1<br>
+  **Status:** Window-local bridge isolation and concurrent Copilot subagent correlation are tested locally. Full native multi-window acceptance remains open because native hooks provide no window identity.<br>
   **Acceptance:** Multiple concurrent agents and IDE windows do not cross-associate events in test scenarios.
 
 ## Epic 6 — Quality, beta and release

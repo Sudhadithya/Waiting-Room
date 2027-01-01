@@ -52,11 +52,39 @@
       {
         "command": "waitingRoom.spike.webview",
         "title": "Waiting Room Spike: Webview Persistence"
+      },
+      {
+        "command": "waitingRoom.copilot.status",
+        "title": "Waiting Room: Check Copilot Hooks (Preview)"
+      },
+      {
+        "command": "waitingRoom.claude.install",
+        "title": "Waiting Room: Install Claude Hooks"
+      },
+      {
+        "command": "waitingRoom.claude.uninstall",
+        "title": "Waiting Room: Uninstall Claude Hooks"
+      },
+      {
+        "command": "waitingRoom.claude.start",
+        "title": "Waiting Room: Start Claude Code"
+      },
+      {
+        "command": "waitingRoom.codex.install",
+        "title": "Waiting Room: Install Codex Hooks"
+      },
+      {
+        "command": "waitingRoom.codex.uninstall",
+        "title": "Waiting Room: Uninstall Codex Hooks"
+      },
+      {
+        "command": "waitingRoom.codex.start",
+        "title": "Waiting Room: Start Codex"
       }
     ]
   },
   "scripts": {
-    "build": "esbuild src/extension.ts --bundle --platform=node --target=es2022 --external:vscode --outfile=dist/extension.js",
+    "build": "esbuild src/extension.ts src/claude-hook.ts src/codex-hook.ts --bundle --platform=node --target=es2022 --external:vscode --outdir=dist",
     "watch": "npm run build -- --watch --sourcemap",
     "typecheck": "tsc -p src/core && tsc -p tsconfig.json",
     "lint": "eslint .",

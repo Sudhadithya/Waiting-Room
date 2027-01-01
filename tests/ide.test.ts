@@ -1,10 +1,13 @@
+import { Server } from "node:net";
 import { isEligibleForRecommendation } from "../src/core";
 import { expect, it, vi } from "vitest";
 import { startMonitoring } from "../src/extension";
 import type { Disposable } from "vscode";
 import { readFileSync } from "node:fs";
+import { sendHookEvent } from "../src/integrations/agents/bridge";
 
 const host = vi.hoisted(() => ({
+  workspace: { isTrusted: true },
   TerminalShellExecutionCommandLineConfidence: { Low: 0 },
   commands: { registerCommand: vi.fn(), executeCommand: vi.fn() },
   window: { showInformationMessage: vi.fn().mockResolvedValue(undefined) },
@@ -306,5 +309,182 @@ it("still registers tasks if a partial terminal subscription throws on disposal"
     window.onDidStartTerminalShellExecution = shellStart.subscribe;
     window.onDidEndTerminalShellExecution = shellEnd.subscribe;
     warn.mockRestore();
+  }
+});
+
+it("keeps hook IPC closed for untrusted workspaces and disposed sessions", async () => {
+  const { api, dispose } = start();
+  try {
+    host.workspace.isTrusted = false;
+    expect(await api.hookDestination()).toBeUndefined();
+    processEnd.fire({}, 0);
+    expect(api.getRuns()).toMatchObject([{ source: "task", state: "done" }]);
+  } finally {
+    host.workspace.isTrusted = true;
+    dispose();
+  }
+  expect(await api.hookDestination()).toBeUndefined();
+});
+
+it("routes agent events into the window run manager alongside IDE runs", async ({
+  onTestFinished,
+}) => {
+  const { api, dispose } = start();
+  onTestFinished(dispose);
+  const target = await api.hookDestination();
+  if (!target) throw new Error("Expected a hook destination");
+  expect(await api.hookDestination()).toEqual(target);
+  const event = {
+    version: 1,
+    source: "claude",
+    state: "running",
+    eventId: "e1",
+    runId: "a",
+    occurredAt: Date.now(),
+  } as const;
+  taskStart.fire({});
+  await sendHookEvent(target, event);
+  await sendHookEvent(target, {
+    ...event,
+    source: "codex",
+    runId: "b",
+    eventId: "e2",
+  });
+  await sendHookEvent(target, { ...event, state: "done" });
+  await sendHookEvent(target, {
+    ...event,
+    eventId: "e3",
+    state: "needs_you",
+    attentionReason: "permission",
+  });
+  await sendHookEvent(target, {
+    ...event,
+    eventId: "e4",
+    state: "running",
+    occurredAt: event.occurredAt - 1,
+  });
+  expect(api.getRuns()).toMatchObject([
+    { source: "task", state: "running" },
+    { source: "claude", state: "needs_you", attentionReason: "permission" },
+    { source: "codex", state: "running" },
+  ]);
+});
+
+it("keeps concurrent agent events in the run manager for their IDE window", async ({
+  onTestFinished,
+}) => {
+  const first = start();
+  const second = start();
+  onTestFinished(() => {
+    first.dispose();
+    second.dispose();
+  });
+  const firstTarget = await first.api.hookDestination();
+  const secondTarget = await second.api.hookDestination();
+  if (!firstTarget || !secondTarget)
+    throw new Error("Expected a hook destination for each window");
+  expect(firstTarget.path).not.toBe(secondTarget.path);
+  const now = Date.now();
+  const claude = {
+    version: 1,
+    source: "claude",
+    state: "running",
+    eventId: "claude-event",
+    runId: "claude:opaque-run",
+    occurredAt: now,
+  } as const;
+  const codex = {
+    ...claude,
+    source: "codex",
+    eventId: "codex-event",
+    runId: "codex:opaque-run",
+  } as const;
+  await Promise.all([
+    sendHookEvent(firstTarget, claude),
+    sendHookEvent(secondTarget, codex),
+  ]);
+  expect(first.api.getRuns()).toMatchObject([
+    { source: "claude", runId: "claude:opaque-run" },
+  ]);
+  expect(second.api.getRuns()).toMatchObject([
+    { source: "codex", runId: "codex:opaque-run" },
+  ]);
+});
+
+it("silently closes tracked agent runs and ignores disabled runs across re-enable", async () => {
+  const { api, handlers, dispose } = start();
+  try {
+    const target = await api.hookDestination();
+    if (!target) throw new Error("Expected a hook destination");
+    const active = {
+      version: 1,
+      source: "copilot",
+      state: "running",
+      eventId: "a1",
+      runId: "active",
+      occurredAt: Date.now(),
+    } as const;
+    await sendHookEvent(target, active);
+    await handlers.get("waitingRoom.disableSession")!();
+    const skipped = {
+      ...active,
+      runId: "skipped",
+      eventId: "s1",
+      occurredAt: Date.now(),
+    };
+    await sendHookEvent(target, skipped);
+    await sendHookEvent(target, {
+      ...active,
+      eventId: "a2",
+      state: "unknown",
+      occurredAt: Date.now(),
+    });
+    expect(api.getRuns()).toMatchObject([
+      { runId: "active", state: "unknown" },
+    ]);
+    await handlers.get("waitingRoom.enableSession")!();
+    await sendHookEvent(target, skipped);
+    await sendHookEvent(target, {
+      ...skipped,
+      eventId: "s2",
+      state: "done",
+      occurredAt: Date.now(),
+    });
+    await sendHookEvent(target, {
+      ...active,
+      eventId: "b1",
+      runId: "new",
+      occurredAt: Date.now(),
+    });
+    expect(api.getRuns().map((r) => r.runId)).toEqual(["active", "new"]);
+  } finally {
+    dispose();
+  }
+});
+
+it("keeps terminal and task tracking available when IPC startup fails", async () => {
+  const { api, dispose } = start();
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  const listen = vi
+    .spyOn(Server.prototype, "listen")
+    .mockImplementationOnce(() => {
+      throw new Error("private");
+    });
+  try {
+    expect(await api.hookDestination()).toBeUndefined();
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      "Waiting Room: hook bridge unavailable.",
+    );
+    shellStart.fire({});
+    processEnd.fire({}, 0);
+    expect(api.getRuns()).toMatchObject([
+      { source: "terminal", state: "running" },
+      { source: "task", state: "done" },
+    ]);
+    expect(await api.hookDestination()).toBeDefined();
+  } finally {
+    listen.mockRestore();
+    warn.mockRestore();
+    dispose();
   }
 });
