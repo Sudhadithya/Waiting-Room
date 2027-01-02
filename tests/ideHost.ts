@@ -4,6 +4,7 @@ import * as vscode from "vscode";
 import { strict as assert } from "node:assert";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { sendHookEvent } from "../src/integrations/agents/bridge";
 import { startMonitoring } from "../src/extension";
 import { run as exerciseHost } from "./spikes/host";
 
@@ -19,7 +20,31 @@ export async function run() {
   const session: ReturnType<typeof startMonitoring> =
     await extension.activate();
   assert((await vscode.commands.getCommands()).includes("waitingRoom.hello"));
+  assert(
+    (await vscode.commands.getCommands()).includes(
+      "waitingRoom.copilot.status",
+    ),
+  );
+  const capability = await session.copilot.status();
+  assert(["unavailable", "unverified"].includes(capability));
+  const target = await session.hookDestination();
+  assert(target, "Agent bridge did not start");
+  const event = {
+    version: 1,
+    source: "claude",
+    runId: "probe",
+    eventId: "start",
+    state: "running",
+    occurredAt: Date.now(),
+  } as const;
   await vscode.commands.executeCommand("waitingRoom.disableSession");
+  assert(
+    await sendHookEvent(target, {
+      ...event,
+      runId: "disabled",
+      eventId: "skipped",
+    }),
+  );
   assert.equal(session.sessionEnabled, false);
   await exerciseHost();
   assert.deepEqual(session.getRuns(), []);
@@ -35,5 +60,36 @@ export async function run() {
     ["terminal", "done"],
     ["terminal", "failed"],
   ]);
-  writeFileSync(join(__dirname, "outcomes.json"), JSON.stringify(outcomes));
+  assert(await sendHookEvent(target, { ...event, occurredAt: Date.now() }));
+  assert(
+    await sendHookEvent(target, {
+      ...event,
+      eventId: "permission",
+      state: "needs_you",
+      attentionReason: "permission",
+      occurredAt: Date.now(),
+    }),
+  );
+  const last = session.getRuns().at(-1);
+  assert.equal(last?.source, "claude");
+  assert.equal(last?.state, "needs_you");
+  outcomes.push([last.source, last.state]);
+  if (capability === "unverified") {
+    for (const name of ["userPromptSubmitted", "agentStop"] as const) {
+      assert(
+        await session.copilot.forward(
+          name,
+          Buffer.from(
+            JSON.stringify({ sessionId: "synthetic", timestamp: Date.now() }),
+          ),
+        ),
+      );
+    }
+    assert.equal(await session.copilot.status(), "received");
+    assert.equal(session.getRuns().at(-1)?.state, "unknown");
+  }
+  writeFileSync(
+    join(__dirname, "outcomes.json"),
+    JSON.stringify({ outcomes, capability }),
+  );
 }

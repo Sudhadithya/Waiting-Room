@@ -1,5 +1,12 @@
+import {
+  copilotHooks,
+  type WaitingRoomApi,
+  type CopilotHookName,
+} from "./integrations/vscode/copilot";
+import { agentCommand } from "./integrations/vscode/agent-commands";
 import * as vscode from "vscode";
 import { DurationEstimator, RunManager, type WaitingEvent } from "./core";
+import { agentHooks } from "./integrations/vscode/agent-hooks";
 import type { Session } from "./integrations/vscode/executions";
 import { terminal } from "./integrations/vscode/terminal";
 import { tasks } from "./integrations/vscode/tasks";
@@ -19,7 +26,12 @@ import {
 import { WaitingRoomStatusBar } from "./ui/status-bar/presenter";
 import { SpikeWebviewPanel } from "./ui/webview/spike-panel";
 
-export function activate(context: vscode.ExtensionContext): void {
+export type {
+  CopilotHookName,
+  WaitingRoomApi,
+} from "./integrations/vscode/copilot";
+
+export function activate(context: vscode.ExtensionContext): WaitingRoomApi {
   const { subscriptions } = context;
   const estimator = new DurationEstimator();
   let sidebar: WaitingRoomSidebarProvider | undefined;
@@ -81,6 +93,23 @@ export function activate(context: vscode.ExtensionContext): void {
     owned.push(statusBar);
   });
 
+  for (const vendor of ["claude", "codex"] as const) {
+    register(subscriptions, vendor + " hooks", (owned) => {
+      for (const action of ["install", "uninstall", "start"] as const) {
+        owned.push(
+          vscode.commands.registerCommand(
+            "waitingRoom." + vendor + "." + action,
+            () =>
+              agentCommand(vendor, context, session, action).catch(() =>
+                vscode.window.showErrorMessage(
+                  "Waiting Room could not configure or start " + vendor + ".",
+                ),
+              ),
+          ),
+        );
+      }
+    });
+  }
   register(subscriptions, "Webview spike", (owned) => {
     const spikePanel = new SpikeWebviewPanel(context);
     owned.push(
@@ -128,6 +157,12 @@ export function activate(context: vscode.ExtensionContext): void {
       ),
     );
   });
+  // A same-host connector can forward observations without receiving the
+  // bridge token or access to other runs.
+  return {
+    forwardCopilotHook: (name: CopilotHookName, raw: Buffer) =>
+      session.copilot.forward(name, raw),
+  };
 }
 
 function reportSpikeFailure() {
@@ -169,7 +204,11 @@ export function startMonitoring(
     return result;
   };
   let enabled = true;
+  const hooks = agentHooks(runs, () => enabled);
+  subscriptions.push(hooks);
   const session = {
+    hookDestination: hooks.destination,
+    copilot: copilotHooks(hooks.destination),
     get sessionEnabled() {
       return enabled;
     },
@@ -215,6 +254,27 @@ export function startMonitoring(
     owned.push(
       vscode.commands.registerCommand("waitingRoom.enableSession", () =>
         setEnabled(true),
+      ),
+    );
+  });
+  register(subscriptions, "Copilot preview", (owned) => {
+    owned.push(
+      vscode.commands.registerCommand(
+        "waitingRoom.copilot.status",
+        async () => {
+          if (!enabled) return;
+          const status = await session.copilot.status();
+          const messages = {
+            unavailable:
+              "Copilot hooks (preview) are unavailable. Check workspace trust and hook settings.",
+            unverified:
+              "Copilot hooks (preview) are enabled. Delivery to this window is unverified.",
+            received:
+              "Copilot hooks (preview) received a signal in this window.",
+          };
+          if (enabled)
+            await vscode.window.showInformationMessage(messages[status]);
+        },
       ),
     );
   });

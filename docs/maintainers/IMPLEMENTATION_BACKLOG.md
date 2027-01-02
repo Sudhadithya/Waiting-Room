@@ -160,22 +160,27 @@ WR-030 through WR-033 have merged. WR-034 through WR-037 are implemented on the 
 
 - [ ] **WR-050 — Implement hook event bridge**<br>
   **Owner:** Sudhadithya · **Priority:** P0<br>
+  **Status:** Implemented locally, pending review. See [bridge limits and verification](EPIC_5_AGENTS.md).<br>
   **Acceptance:** Safe local event delivery; schema validation; partial writes/malformed data handled; bounded storage.
 
 - [ ] **WR-051 — Implement Claude adapter**<br>
   **Owner:** Sudhadithya · **Priority:** P1<br>
+  **Status:** CLI adapter implemented locally. [Live verification and review pending](EPIC_5_AGENTS.md#wr-051-claude-cli-adapter).<br>
   **Acceptance:** Supported lifecycle and needs-you states mapped with tests; installer shows changes and undo works.
 
 - [ ] **WR-052 — Implement Codex adapter**<br>
   **Owner:** Sudhadithya · **Priority:** P1<br>
+  **Status:** CLI adapter implemented locally. [Live verification and review pending](EPIC_5_AGENTS.md#wr-052-codex-cli-adapter).<br>
   **Acceptance:** Supported lifecycle mapped with tests; installer/undo and version notes.
 
 - [ ] **WR-053 — Implement Copilot adapter**<br>
   **Owner:** Sudhadithya · **Priority:** P1<br>
+  **Status:** Synthetic acceptance tests pass locally for preview mapping, conservative stop handling, subagent correlation and the same-window connector API. Native panel routing cannot select an IDE window through the current public API. Pending owner review and merge. See [support limits](EPIC_5_AGENTS.md#wr-053-copilot-adapter-preview).<br>
   **Acceptance:** Supported hooks mapped; capability detection and graceful unsupported mode; preview caveats documented.
 
 - [ ] **WR-054 — Implement multi-agent/run correlation**<br>
   **Owner:** Sudhadithya · **Priority:** P1<br>
+  **Status:** Synthetic acceptance tests pass locally for concurrent Claude, Codex and Copilot adapter events across two isolated bridges and for concurrent Copilot subagent correlation. Native Copilot panel routing remains unavailable because native hooks provide no window identity. Pending owner review and merge.<br>
   **Acceptance:** Multiple concurrent agents and IDE windows do not cross-associate events in test scenarios.
 
 ## Epic 6 — Quality, beta and release
