@@ -109,6 +109,8 @@ For external agent hooks:
 - Do not trust hook payloads as instructions.
 - Do not store prompts or full tool input.
 
+Copilot CLI uses a host-authenticated hook envelope before normalization. It is accepted only from a local bridge destination created for the owning IDE host. The sender and receiver retain only the hook name, opaque session ID, timestamp, and optional opaque agent ID; a subagent transcript path is hashed before IPC. Prompts, tool input/output, cwd, and other vendor payload fields must not cross the bridge. The extension host then maps the validated hook into a version 1 `WaitingEvent`.
+
 A JSONL bridge is acceptable for the first spike, but the extension must handle partial lines, rotation/size bounds, stale events, and multiple IDE windows. Do not assume `cwd` alone uniquely identifies an IDE window.
 
 ## 8. Open questions to resolve in spikes

@@ -2,6 +2,7 @@ import * as vscode from "vscode";
 import { access } from "node:fs/promises";
 import { claudeSettings } from "../agents/claude/installer";
 import { codexSettings } from "../agents/codex/installer";
+import { copilotSettings } from "../agents/copilot/installer";
 import type { HookDestination } from "../agents/bridge";
 
 type Action = "install" | "uninstall" | "start";
@@ -10,13 +11,15 @@ type Session = {
   hookDestination(): Promise<HookDestination | undefined>;
 };
 export async function agentCommand(
-  vendor: "codex" | "claude",
+  vendor: "codex" | "claude" | "copilot",
   context: vscode.ExtensionContext,
   session: Session,
   action: Action,
 ) {
   const codex = vendor === "codex";
-  const name = codex ? "Codex" : "Claude";
+  const copilot = vendor === "copilot";
+  const claude = vendor === "claude";
+  const name = copilot ? "Copilot CLI" : codex ? "Codex" : "Claude";
   const folders = vscode.workspace.workspaceFolders;
   const storage = context.storageUri;
   if (
@@ -33,9 +36,11 @@ export async function agentCommand(
   if (action !== "uninstall" && !session.sessionEnabled) return;
   const sender = context.asAbsolutePath("dist/" + vendor + "-hook.js");
   if (action !== "uninstall") await access(sender);
-  const settings = codex
-    ? codexSettings(folders[0].uri.fsPath, sender)
-    : claudeSettings(storage.fsPath, sender);
+  const settings = copilot
+    ? copilotSettings(folders[0].uri.fsPath, sender)
+    : codex
+      ? codexSettings(folders[0].uri.fsPath, sender)
+      : claudeSettings(storage.fsPath, sender);
   if (action !== "start") {
     const button = action === "install" ? "Install" : "Uninstall";
     const result = await settings.change(action, async (content) => {
@@ -47,7 +52,9 @@ export async function agentCommand(
             action === "install"
               ? codex
                 ? "Create project hooks visible to Codex in this project. This file contains a local path and may appear in Git. Review trust with /hooks. Start Codex grants the terminal and its children local bridge access."
-                : "Create this separate settings file for Start Claude Code. The terminal and its child processes receive local bridge access."
+                : copilot
+                  ? "Create a project hook file visible to Copilot sessions in this project. It forwards only validated session/agent IDs and timestamps when a Copilot CLI was launched by Waiting Room with its window's local bridge. The CLI and its child tools inherit the bridge credential; use trusted tools only."
+                  : "Create this separate settings file for Start Claude Code. The terminal and its child processes receive local bridge access."
               : "Remove this file. Existing sessions may retain hooks until they exit.",
             settings.path,
             content,
@@ -74,8 +81,8 @@ export async function agentCommand(
           " hooks " +
           result +
           "." +
-          (codex && result === "installed"
-            ? " Use Start Codex and review /hooks."
+          ((codex || copilot) && result === "installed"
+            ? " Use Start " + name + " and review /hooks."
             : ""),
       );
     return;
@@ -89,15 +96,19 @@ export async function agentCommand(
   const windows = process.platform === "win32";
   vscode.window
     .createTerminal({
-      name: (codex ? "Codex" : "Claude Code") + " (Waiting Room)",
+      name:
+        (copilot ? "Copilot CLI" : codex ? "Codex" : "Claude Code") +
+        " (Waiting Room)",
       cwd: folders[0].uri,
       isTransient: true,
-      env: codex
-        ? { WAITING_ROOM_CODEX_BRIDGE: JSON.stringify(target) }
-        : {
-            WAITING_ROOM_BRIDGE: JSON.stringify(target),
-            WAITING_ROOM_SETTINGS: settings.path,
-          },
+      env: copilot
+        ? { WAITING_ROOM_COPILOT_BRIDGE: JSON.stringify(target) }
+        : codex
+          ? { WAITING_ROOM_CODEX_BRIDGE: JSON.stringify(target) }
+          : {
+              WAITING_ROOM_BRIDGE: JSON.stringify(target),
+              WAITING_ROOM_SETTINGS: settings.path,
+            },
       shellPath: windows ? "powershell.exe" : vendor,
       shellArgs: windows
         ? [
@@ -108,11 +119,11 @@ export async function agentCommand(
               ".exe," +
               vendor +
               ".cmd -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1; if (!$cli) { throw 'Agent CLI missing' }; & $cli.Source" +
-              (codex ? "" : " --settings $env:WAITING_ROOM_SETTINGS"),
+              (claude ? " --settings $env:WAITING_ROOM_SETTINGS" : ""),
           ]
-        : codex
-          ? []
-          : ["--settings", settings.path],
+        : claude
+          ? ["--settings", settings.path]
+          : [],
     })
     .show(true);
 }

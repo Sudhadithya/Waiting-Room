@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { mkdtempSync, rmdirSync, lstatSync } from "node:fs";
 import { createConnection, createServer, type Socket } from "node:net";
@@ -27,8 +27,59 @@ function localEndpoint(path: string) {
 
 export type HookDestination = Readonly<{ path: string; token: string }>;
 
-// Only opaque run/event IDs cross the wire. Host routing and vendor session
-// metadata stay outside this transport.
+export type CopilotHookName =
+  "userPromptSubmitted" | "agentStop" | "subagentStart" | "subagentStop";
+
+const copilotHookNames: CopilotHookName[] = [
+  "userPromptSubmitted",
+  "agentStop",
+  "subagentStart",
+  "subagentStop",
+];
+
+function copilotHookInput(name: string, input: unknown) {
+  if (
+    !copilotHookNames.includes(name as CopilotHookName) ||
+    !input ||
+    typeof input !== "object" ||
+    Array.isArray(input)
+  )
+    return;
+  const value = input as Record<string, unknown>;
+  if (
+    typeof value.sessionId !== "string" ||
+    !/^[\w.-]{1,128}$/.test(value.sessionId) ||
+    !Number.isSafeInteger(value.timestamp) ||
+    Math.abs(Date.now() - (value.timestamp as number)) > 60000
+  )
+    return;
+  let agentId: string | undefined;
+  if (name === "subagentStart" || name === "subagentStop") {
+    const identity =
+      typeof value.transcriptPath === "string"
+        ? value.transcriptPath
+        : value.agentId;
+    if (
+      typeof identity !== "string" ||
+      !identity.trim() ||
+      identity.length > 4096 ||
+      identity.includes("\0")
+    )
+      return;
+    agentId = createHash("sha256").update(identity).digest("hex");
+  }
+  return {
+    name: name as CopilotHookName,
+    input: {
+      sessionId: value.sessionId,
+      timestamp: value.timestamp,
+      ...(agentId !== undefined && { agentId }),
+    },
+  };
+}
+
+// Normalized frames contain only events. Copilot hook frames are reduced to
+// session ID, timestamp, and hashed subagent identity before local IPC.
 function agentEvent(input: unknown) {
   const event = parseWaitingEvent(input);
   if (
@@ -45,7 +96,10 @@ function agentEvent(input: unknown) {
   return event;
 }
 
-export async function openHookBridge(receive: (event: WaitingEvent) => void) {
+export async function openHookBridge(
+  receive: (event: WaitingEvent) => void,
+  receiveCopilotHook?: (name: CopilotHookName, raw: Buffer) => Promise<boolean>,
+) {
   const directory =
     process.platform === "win32" ? undefined : mkdtempSync("/tmp/wr-");
   const path = directory
@@ -76,15 +130,35 @@ export async function openHookBridge(receive: (event: WaitingEvent) => void) {
             line.subarray(0, size),
           ),
         );
+        if (!message || typeof message !== "object" || Array.isArray(message))
+          return socket.end("0");
+        if (message.token !== destination.token) return socket.end("0");
+        if (Object.keys(message).length === 2 && "event" in message) {
+          const event = agentEvent(message.event);
+          if (!event) return socket.end("0");
+          receive(event);
+          socket.end("1");
+          return;
+        }
         if (
-          message.token !== destination.token ||
-          Object.keys(message).length !== 2
+          Object.keys(message).length !== 3 ||
+          message.version !== 1 ||
+          !("hook" in message) ||
+          !message.hook ||
+          typeof message.hook !== "object" ||
+          Array.isArray(message.hook) ||
+          Object.keys(message.hook).length !== 2
         )
           return socket.end("0");
-        const event = agentEvent(message.event);
-        if (!event) return socket.end("0");
-        receive(event);
-        socket.end("1");
+        const hook = copilotHookInput(message.hook.name, message.hook.input);
+        if (!hook || !receiveCopilotHook) return socket.end("0");
+        void receiveCopilotHook(
+          hook.name,
+          Buffer.from(JSON.stringify(hook.input)),
+        ).then(
+          (delivered) => socket.end(delivered ? "1" : "0"),
+          () => socket.end("0"),
+        );
       } catch {
         socket.end("0");
       }
@@ -128,6 +202,41 @@ export async function sendHookEvent(
       return false;
     const line =
       JSON.stringify({ token: destination.token, event: checked }) + "\n";
+    if (Buffer.byteLength(line) > frameLimit) return false;
+    return await new Promise<boolean>((resolve) => {
+      const socket = createConnection(destination.path, () =>
+        socket.write(line),
+      );
+      const deadline = setTimeout(() => socket.destroy(), deadlineMs);
+      socket.on("error", () => resolve(false));
+      socket.once("data", (data) => {
+        resolve(data.toString() === "1");
+        socket.destroy();
+      });
+      socket.once("close", () => {
+        clearTimeout(deadline);
+        resolve(false);
+      });
+    });
+  } catch {
+    return false;
+  }
+}
+
+export async function sendCopilotHook(
+  destination: HookDestination,
+  name: CopilotHookName,
+  raw: Buffer,
+) {
+  try {
+    if (raw.length > 65536) return false;
+    const hook = copilotHookInput(
+      name,
+      JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(raw)),
+    );
+    if (!hook || !localEndpoint(destination.path)) return false;
+    const line =
+      JSON.stringify({ token: destination.token, version: 1, hook }) + "\n";
     if (Buffer.byteLength(line) > frameLimit) return false;
     return await new Promise<boolean>((resolve) => {
       const socket = createConnection(destination.path, () =>

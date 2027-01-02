@@ -7,21 +7,48 @@ export function hookSettings(
   sender: string,
   names: string[],
   timeout: number,
+  copilot = false,
 ) {
   const path = join(directory, filename);
   const script = sender.replaceAll("\\", "/");
   if (!isAbsolute(sender) || !/^[A-Za-z0-9_ .:()/-]+$/.test(script))
     throw new Error("Unsupported hook path");
-  const hook = {
-    type: "command",
-    command: 'node "' + script + '"',
-    async: true,
-    timeout,
-  };
-  const hooks = Object.fromEntries(
-    names.map((name) => [name, [{ hooks: [hook] }]]),
-  );
-  const content = JSON.stringify({ hooks }) + "\n";
+  const content =
+    (copilot
+      ? JSON.stringify({
+          version: 1,
+          hooks: Object.fromEntries(
+            names.map((name) => [
+              name,
+              [
+                {
+                  type: "command",
+                  command: 'node "' + script + '" "' + name + '"',
+                  timeoutSec: timeout,
+                },
+              ],
+            ]),
+          ),
+        })
+      : JSON.stringify({
+          hooks: Object.fromEntries(
+            names.map((name) => [
+              name,
+              [
+                {
+                  hooks: [
+                    {
+                      type: "command",
+                      command: 'node "' + script + '"',
+                      async: true,
+                      timeout,
+                    },
+                  ],
+                },
+              ],
+            ]),
+          ),
+        })) + "\n";
 
   async function status() {
     try {

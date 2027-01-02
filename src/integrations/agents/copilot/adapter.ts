@@ -2,6 +2,8 @@ import { maxInputBytes } from "../turn-hook";
 import { createHash, randomUUID } from "node:crypto";
 import { sendHookEvent, type HookDestination } from "../bridge";
 
+export type { CopilotHookName } from "../bridge";
+
 export function copilotAdapter() {
   const sessions = new Map<
     string,
@@ -36,18 +38,20 @@ export function copilotAdapter() {
     )
       return false;
     if (name === "subagentStart" || name === "subagentStop") {
-      const { transcriptPath } = input;
+      const { agentId, transcriptPath } = input;
+      const subagentId =
+        typeof transcriptPath === "string" ? transcriptPath : agentId;
       if (
-        typeof transcriptPath !== "string" ||
-        !transcriptPath.trim() ||
-        transcriptPath.length > 4096 ||
-        transcriptPath.includes("\0")
+        typeof subagentId !== "string" ||
+        !subagentId.trim() ||
+        subagentId.length > 4096 ||
+        subagentId.includes("\0")
       )
         return false;
       const runId =
         "copilot:subagent:" +
         createHash("sha256")
-          .update(JSON.stringify([sessionId, transcriptPath]))
+          .update(JSON.stringify([sessionId, subagentId]))
           .digest("hex");
       const state = name === "subagentStart" ? "running" : "unknown";
       return sendHookEvent(destination, {

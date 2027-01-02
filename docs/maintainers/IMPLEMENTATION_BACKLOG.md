@@ -175,12 +175,12 @@ WR-030 through WR-033 have merged. WR-034 through WR-037 are implemented on the 
 
 - [ ] **WR-053 — Implement Copilot adapter**<br>
   **Owner:** Sudhadithya · **Priority:** P1<br>
-  **Status:** Synthetic acceptance tests pass locally for preview mapping, conservative stop handling, subagent correlation and the same-window connector API. Native panel routing cannot select an IDE window through the current public API. Pending owner review and merge. See [support limits](EPIC_5_AGENTS.md#wr-053-copilot-adapter-preview).<br>
+  **Status:** The adapter and synthetic coverage are in PR #10. The follow-up branch adds a Copilot CLI hook sender with per-window bridge routing. Live Copilot CLI delivery through the production sender, bridge and adapter produced `running` then `unknown` for one opaque run ID. Launch and routing from the VS Code extension host remain unverified. Native panel routing remains unavailable through the current public API. Owner review and merge remain open. See [support limits](EPIC_5_AGENTS.md#wr-053-copilot-adapter-preview).<br>
   **Acceptance:** Supported hooks mapped; capability detection and graceful unsupported mode; preview caveats documented.
 
 - [ ] **WR-054 — Implement multi-agent/run correlation**<br>
   **Owner:** Sudhadithya · **Priority:** P1<br>
-  **Status:** Synthetic acceptance tests pass locally for concurrent Claude, Codex and Copilot adapter events across two isolated bridges and for concurrent Copilot subagent correlation. Native Copilot panel routing remains unavailable because native hooks provide no window identity. Pending owner review and merge.<br>
+  **Status:** PR #10 contains the adapter and synthetic multi-agent coverage. The follow-up branch adds a Copilot CLI process hook that uses the launching IDE window's bridge destination and tests concurrent CLI sessions across isolated bridges. Native panel routing across IDE windows remains unavailable because hooks provide no window identity and the public API exposes no built-in Copilot lifecycle events. Owner review and merge remain open. See [support limits](EPIC_5_AGENTS.md#wr-054-window-and-run-correlation).<br>
   **Acceptance:** Multiple concurrent agents and IDE windows do not cross-associate events in test scenarios.
 
 ## Epic 6 — Quality, beta and release

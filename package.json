@@ -80,6 +80,18 @@
         "title": "Waiting Room: Check Copilot Hooks (Preview)"
       },
       {
+        "command": "waitingRoom.copilot.install",
+        "title": "Waiting Room: Install Copilot CLI Hooks"
+      },
+      {
+        "command": "waitingRoom.copilot.uninstall",
+        "title": "Waiting Room: Uninstall Copilot CLI Hooks"
+      },
+      {
+        "command": "waitingRoom.copilot.start",
+        "title": "Waiting Room: Start Copilot CLI"
+      },
+      {
         "command": "waitingRoom.claude.install",
         "title": "Waiting Room: Install Claude Hooks"
       },
@@ -106,7 +118,7 @@
     ]
   },
   "scripts": {
-    "build": "esbuild src/extension.ts src/claude-hook.ts src/codex-hook.ts --bundle --platform=node --target=es2022 --external:vscode --outdir=dist",
+    "build": "esbuild src/extension.ts src/claude-hook.ts src/codex-hook.ts src/copilot-hook.ts --bundle --platform=node --target=es2022 --external:vscode --outdir=dist",
     "watch": "npm run build -- --watch --sourcemap",
     "typecheck": "tsc -p src/core && tsc -p tsconfig.json",
     "lint": "eslint .",

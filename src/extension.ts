@@ -93,7 +93,7 @@ export function activate(context: vscode.ExtensionContext): WaitingRoomApi {
     owned.push(statusBar);
   });
 
-  for (const vendor of ["claude", "codex"] as const) {
+  for (const vendor of ["claude", "codex", "copilot"] as const) {
     register(subscriptions, vendor + " hooks", (owned) => {
       for (const action of ["install", "uninstall", "start"] as const) {
         owned.push(
@@ -206,9 +206,11 @@ export function startMonitoring(
   let enabled = true;
   const hooks = agentHooks(runs, () => enabled);
   subscriptions.push(hooks);
+  const copilot = copilotHooks(hooks.destination);
+  hooks.setCopilotForwarder(copilot.forwardReceived);
   const session = {
     hookDestination: hooks.destination,
-    copilot: copilotHooks(hooks.destination),
+    copilot,
     get sessionEnabled() {
       return enabled;
     },
